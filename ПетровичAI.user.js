@@ -18,7 +18,7 @@
 // @connect     self
 // @run-at      document-idle
 // @match       https://*.rts-tender.ru/*
-// @version     0.2.4
+// @version     0.2.6
 // ==/UserScript==
 
 (function () {
@@ -400,12 +400,12 @@ min-width: 10px;
     top: 15px;
     min-width: 240px;
     max-width: 280px;
-    padding: 10px 10px;
-    border-radius: 20px;
+    padding: 8px;
+    border-radius: 15px;
     background: var(--color-bg);
     border: solid 2px #bcbec0;
     color: var(--font-color-main);
-    font: 13px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    font: 12px/1.1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
     opacity: 0;
     transition: opacity .3s ease;
     pointer-events: none;
@@ -431,31 +431,21 @@ border-left: 8px solid rgb(188 190 192);
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    margin-left: 10px;
-    padding: 4px;
-    border: 1px solid rgb(224 226 231);
-    border-radius: 10px;
-    background: var(--color-bg);
+    margin-left: 5px;
     vertical-align: middle;
+    align-items: baseline;
 }
 .opz-percent-select {
-padding: 5px !important;
-    border: 0 !important;
+    padding: 6px !important;
     border-radius: var(--border-radius-2);
-    background: var(--bg-title);
-    box-shadow: none !important;
     cursor: pointer;
 }
 .opz-percent-eq { font-weight: 700; margin-top: 3px;}
 .opz-percent-result {
     cursor: pointer;
-    padding: 4px;
+    background: #d4d3d3;
+    padding: 3px 8px;
     border-radius: var(--border-radius-2);
-    font-weight: 600;
-    font-size: 14px;
-    transition: background .12s, color .12s;
-    user-select: none;
-    white-space: nowrap;
 }
 .opz-calc-badge { float: right; padding: 0 6px; border-radius: var(--border-radius-2); background: rgba(0,161,244,.28); }
 
@@ -489,7 +479,7 @@ background: #acdaf3;
 #opz-calc-window .opz-window-content {
     display: flex;
     flex-direction: row;
-    padding: 0 5px 5px 5px;
+    padding: 5px;
     overflow: hidden;
     gap: 5px;
 }
@@ -517,8 +507,8 @@ background: #acdaf3;
 .opz-calc-date-row {
     display: flex;
     align-items: center;
-    gap: 5px;
-    padding: 4px 8px;
+    gap: 4px;
+    padding: 4px;
     background: var(--bg-title);
     border-radius: var(--border-radius-2);
     margin-bottom: 5px;
@@ -530,7 +520,7 @@ background: #acdaf3;
 }
 .opz-calc-date-input {
     flex: 1;
-    min-width: 100px;
+    min-width: 90px;
     padding: 1px;
     border: 2px solid #479dff;
     border-radius: var(--border-radius-2);
@@ -538,9 +528,14 @@ background: #acdaf3;
     font-weight: 500;
     font-size: 13px;
 }
+#opz-calc-reset-date, #opz-calc-holidays-btn {
+    font-size: 12px;
+    font-family: inherit;
+    font-weight: 600;
+}
 .opz-calc-btn {
-    padding: 2px;
-    border: 0;
+    padding: 2px 5px 3px 5px;
+    border: 0 !important;
     border-radius: var(--border-radius-2);
     min-width: 50px;
     background: var(--petrovich-btn-bg);
@@ -573,7 +568,7 @@ background: #acdaf3;
     padding: 0 5px;
 }
 .opz-calc-copy-type {
-    padding: 2px 6px;
+    padding: 2px 5px 3px 5px;
     border: 0;
     border-radius: var(--border-radius-2);
     cursor: pointer;
@@ -649,20 +644,19 @@ height: auto;
 max-height: 460px;
 min-height: 240px;
 }
-#opz-holidays-window .opz-window-content { scrollbar-width: thin; scrollbar-color: #686868 #e8e8e8; }
+#opz-holidays-window .opz-window-content { scrollbar-width: thin; scrollbar-color: #686868 #e8e8e8; border: var(--border-base); border-radius: var(--border-radius-1); margin: 0 7px 7px 7px; }
 #opz-holidays-window .opz-window-content::-webkit-scrollbar { width: 10px; }
 #opz-holidays-window .opz-window-content::-webkit-scrollbar-track { background: #e8e8e8; border-radius: 5px; }
 #opz-holidays-window .opz-window-content::-webkit-scrollbar-thumb { background: #686868; border-radius: 5px; border: 2px solid #e8e8e8; }
 #opz-holidays-window .opz-window-content::-webkit-scrollbar-thumb:hover { background: #00a1f4; }
 .opz-hc {
-    margin-bottom: 5px;
-    padding: 7px;
+    padding: 5px;
     border: var(--border-base);
     border-radius: var(--border-radius-1);
     background: var(--color-bg);
     word-break: normal;
 }
-.opz-hc-row { position: relative; display: flex; align-items: flex-start; gap: 4px; }
+.opz-hc-row { position: relative; display: flex; align-items: flex-start; gap: 2px; }
 .opz-hc-input {
     flex: 1;
     min-width: 0;
@@ -690,14 +684,17 @@ min-height: 240px;
     align-items: center;
     justify-content: center;
     border: 0;
-    border-radius: 0;
+    border-radius: 0 5px 5px 0;
     background: #f0f1f3;
     color: #000 !important;
     font-size: 18px;
     line-height: 1;
     cursor: pointer;
 }
-.opz-hc-add { background: var(--opz-btn-bg); border: 0; }
+.opz-hc-add {
+    border: 0;
+    border-radius: 0;
+    background: #f0f1f3;}
 .opz-hc-native { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
 .opz-hc-status { min-height: 0; margin-top: 4px; font-size: 11px; line-height: 1.35; color: #555; }
 .opz-hc-status.ok { color: #0f7b4d; }
@@ -777,16 +774,17 @@ opacity: .6;
 .opz-holidays-official-title {
 margin: 6px 0 4px; font-weight: 700;
 }
-.opz-holidays-list { font-size: 12px; color: #333; }
+.opz-holidays-list { border: var(--border-base);
+    border-radius: var(--border-radius-2); }
 .opz-holidays-year { margin-bottom: 10px; }
 .opz-holidays-year h4 {
-margin: 0 0 6px 0;
-font-size: 14px;
+margin: 7px 7px 2px 7px;
+    font-size: 13px;
 padding: 4px 8px;
 background: var(--bg-title);
 border-radius: var(--border-radius-2);
 }
-.opz-holidays-month { padding: 0 4px; }
+.opz-holidays-month { padding: 0 10px; }
 
 /* ===== Registries window ===== */
 #opz-registries-window { width: auto; min-width: 180px; height: auto; min-height: 90px; resize: none; }
@@ -839,25 +837,21 @@ border-radius: var(--border-radius-2);
     const EMBEDDED_TIPS = [
         'При помощи обыкновенного фена для волос можно сделать джакузи в домашних условиях.',
         'Зеленка ускоряет рост волос и способствует их укреплению.',
-        'А вы знали, что кофе помогает от альцгеймера?',
         'Если посмотреть на солнце через лупу можно разглядеть пятно похожее на котенка.',
         'Если кто-то просит совета, делайте вид, что не слышите.',
         'Коровы мычат с региональным акцентом.',
-        'А вы знали, что кофе помогает от альцгеймера?',
         'В жаркую погоду нектар может забродить, а пчелы напиться. «Пьяных» пчел обратно в улей не пускают.',
         'Человеческое тело может произвести достаточно углерода при кремации, чтобы сделать 200 карандашей.',
         'Муравьи спят 250 раз в день.',
         'Самая длинная женская борода была размером 36 сантиметров.',
         'Единственное число для спагетти — спагетто.',
-        'А вы знали, что кофе помогает от альцгеймера?',
         'Если съесть полкило миндаля, можно отравиться цианидом.',
         'Писателя Роальда Даля похоронили с кием и шоколадками.',
         'А вы знали, что кофе помогает от альцгеймера?',
         'Крот за одну ночь способен прорыть тоннель длиной 76 метров.',
         'У улитки около 25 000 зубов.',
-        '97% людей, которым предложат новую ручку, первым делом напишут свое имя.',
         'Глаз устрицы больше чем ее мозг.',
-        'Водители автомобилей убивают больше людей, воробьев, бабочек, кошек, собак, чем охотники.'
+        'Водители автомобилей убивают больше людей, птиц, кошек и собак, чем охотники.'
     ];
 
     const EMBEDDED_ANSWERS = [
@@ -868,20 +862,17 @@ border-radius: var(--border-radius-2);
         'Я никогда не забываю лиц, но в твоем случае сделаю исключение.',
         'Избавь меня от своей компании.',
         'Я собираюсь свалить отсюда, и тебе советую.',
-        'Теперь ты – лишь тот, кого я когда-то знал.',
         'Ты мне больше нравился, как незнакомец.',
         'У меня достаточно средних пальцев, чтобы выразить все мои чувства к тебе.',
         '«Приятно было познакомиться».',
         'Я думаю, нам нет необходимости больше видеться.',
         'Слушай, я сейчас очень занят. Позвоню, когда освобожусь.',
         'Я дам тебе знать, когда ты начнешь что-то значить для меня.',
-        'Забудь мой номер телефона.',
         'Когда-нибудь и я смогу понажимать на тебя.',
         'Хаватит тыкать.',
         'Я рассказал о тебе своему психологу.',
         'То, что меня не убивает, разочаровывает меня.',
         'Приятного тебя дня, где-то в другом месте.',
-        'Не перебивай взрослых.',
         'Подожди 10 секунд. Мне нужно уйти.'
     ];
 
@@ -4238,48 +4229,186 @@ Enter - добавить, Shift+Enter - новая строка"></textarea>
         scheduleNextScribe();
     }
 
-    // ============ КАЛЬКУЛЯТОР ПРОЦЕНТОВ (App504) ============
+    // ============ КАЛЬКУЛЯТОР ПРОЦЕНТОВ + КОПИРОВАНИЕ ЗНАЧЕНИЙ (App504) ============
+    const INFO_COPY_CSS = `
+.opz-copy-value-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    vertical-align: middle;
+    min-width: 0;
+    margin: 0 0 0 8px;
+    padding: 7px;
+    border: 0;
+    border-radius: 5px;
+    background: #0077ff;
+    font-family: inherit;
+    cursor: pointer;
+}
+.opz-copy-value-btn:hover { filter: brightness(0.9); }
+.opz-copy-value-btn:active { box-shadow: inset 0 2px 3px 0 rgba(75, 75, 75, .67); }
+.opz-copy-value-btn:focus-visible { outline: 2px solid #00a1f4; outline-offset: 1px; }
+.opz-copy-value-btn.copied { background: #4caf50; }
+.opz-copy-value-btn.copy-fail { background: #e21e32; }
+.opz-copy-value-btn .opz-copy-ico { font-size: 11px; line-height: 1; }
+`;
+    // kinds: notice — полный номер извещения; name — краткое наименование;
+    // money — НМЦК / Макс. значение цены контракта / Начальная сумма цен единиц (…):
+    // число в формате «1 096 840 000,00», без «руб.».
+    const INFO_COPY_ROWS = [{
+        re: /^Номер извещения/i,
+        kind: 'notice'
+    },
+                            {
+                                re: /^Краткое наименование/i,
+                                kind: 'name'
+                            },
+                            {
+                                re: /^(?:НМЦК|Максимальное значение цены контракта)/i,
+                                kind: 'money'
+                            },
+                            {
+                                re: /^Начальная сумма цен единиц/i,
+                                kind: 'money'
+                            }
+                           ];
+    function infoCopyRowKind(labelText) {
+        const hit = INFO_COPY_ROWS.find((r) => r.re.test(labelText));
+        return hit ? hit.kind : '';
+    }
+    async function opzCopyPlainText(text) {
+        const value = String(text ?? '');
+        if (!value) return false;
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(value);
+                return true;
+            }
+        } catch (e) {}
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = value;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            ta.style.top = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            const ok = document.execCommand('copy');
+            ta.remove();
+            return ok;
+        } catch (e) {
+            return false;
+        }
+    }
+    // Значение читается в момент клика (Angular может обновить текст без пересоздания кнопки).
+    // Из клона ячейки убираются наши виджеты и бейджи «ПП-2571» — копируется только само значение.
+    function infoCopyValue(cell, kind) {
+        if (kind === 'notice') {
+            const link = cell.querySelector('.notification-number-container a, a[ng-bind*="NotificationNumber"]') ||
+                  cell.querySelector('a');
+            if (link) {
+                const digits = norm(link.textContent).replace(/\D/g, '');
+                if (digits.length >= 10) return digits;
+            }
+            const text = norm(cell.textContent);
+            const m = text.match(/\d{19}/) || text.match(/\d{10,}/);
+            return m ? m[0] : text;
+        }
+        const clone = cell.cloneNode(true);
+        clone.querySelectorAll('.opz-percent-widget, .opz-copy-value-btn, .preferences').forEach((n) => n.remove());
+        const text = norm(clone.textContent);
+        if (kind === 'money') {
+            const m = text.match(/(\d[\d\s\u00a0]*\d|\d)(?:[,.](\d{1,2}))?/);
+            if (m) {
+                const intPart = m[1].replace(/[\s\u00a0]/g, '');
+                const decPart = (m[2] || '00').padEnd(2, '0');
+                const n = parseFloat(intPart + '.' + decPart);
+                if (isFinite(n)) return formatMoney(n);
+            }
+        }
+        return text;
+    }
+    function attachInfoCopyButton(row) {
+        if (!row || !row.cells || row.cells.length < 2) return;
+        const label = norm(row.cells[0].textContent);
+        const kind = infoCopyRowKind(label);
+        if (!kind) return;
+        const cell = row.cells[1];
+        if (!cell || cell.querySelector('.opz-copy-value-btn')) return;
+        const baseTitle = 'Скопировать: ' + label;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'opz-copy-value-btn';
+        btn.setAttribute('data-opz-copy', kind);
+        btn.title = baseTitle;
+        btn.innerHTML = '<span class="opz-copy-ico">📋</span>';
+        btn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const value = infoCopyValue(cell, kind);
+            const ok = await opzCopyPlainText(value);
+            if (btn.__opzCopyTimer) clearTimeout(btn.__opzCopyTimer);
+            const txt = btn.querySelector('.opz-copy-txt');
+            btn.classList.remove('copied', 'copy-fail');
+            btn.classList.add(ok ? 'copied' : 'copy-fail');
+            if (txt) txt.textContent = ok ? 'Скопировано' : 'Ошибка';
+            btn.title = ok ? ('Скопировано: ' + value) : 'Не удалось скопировать автоматически - выделите значение вручную';
+            try { btn.focus({ preventScroll: true }); } catch (err) {}
+            btn.__opzCopyTimer = setTimeout(() => {
+                btn.__opzCopyTimer = null;
+                btn.classList.remove('copied', 'copy-fail');
+                if (txt) txt.textContent = 'Скопировать';
+                btn.title = baseTitle;
+            }, 1200);
+        });
+        // Номер извещения: кнопка сразу после ссылки с номером, до бейджей «ПП-2571».
+        if (kind === 'notice') {
+            const link = cell.querySelector('.notification-number-container a, a[ng-bind*="NotificationNumber"]') ||
+                  cell.querySelector('a');
+            if (link) link.insertAdjacentElement('afterend', btn);
+            else cell.appendChild(btn);
+            return;
+        }
+        // НМЦК / Макс. цена: кнопка после значения, перед блоком расчёта процента.
+        const widget = cell.querySelector('.opz-percent-widget');
+        if (widget) cell.insertBefore(btn, widget);
+        else cell.appendChild(btn);
+    }
     function attachPercentWidget(row) {
         if (row.querySelector('.opz-percent-widget')) return;
         const cells = row.querySelectorAll('td');
         if (cells.length < 2) return;
-
         const labelText = norm(cells[0].textContent);
         if (!/^(НМЦК|Максимальное значение цены контракта)/i.test(labelText)) return;
-
         const amountText = cells[1].textContent || '';
         const match = amountText.match(/(\d[\d\s\u00a0]*\d)(?:[,.](\d{1,2}))?/);
         if (!match) return;
-
         const intPart = match[1].replace(/[\s\u00a0]/g, '');
         const decPart = (match[2] || '00').padEnd(2, '0');
         const numeric = parseFloat(intPart + '.' + decPart);
         if (!isFinite(numeric) || numeric <= 0) return;
-
         const widget = document.createElement('div');
         widget.className = 'opz-percent-widget';
         widget.innerHTML = `
-            <select class="opz-percent-select" title="Процент от суммы">
-                <option value="20" selected>20 %</option>
-                <option value="30">30 %</option>
-                <option value="40">40 %</option>
-                <option value="50">50 %</option>
-            </select>
-            <span class="opz-percent-eq">=</span>
-            <span class="opz-percent-result" title="Нажмите, чтобы скопировать">—</span>
-        `;
-
+<select class="opz-percent-select" title="Процент от суммы">
+<option value="20" selected>20 %</option>
+<option value="30">30 %</option>
+<option value="40">40 %</option>
+<option value="50">50 %</option>
+</select>
+<span class="opz-percent-eq">=</span>
+<span class="opz-percent-result" title="Нажмите, чтобы скопировать">—</span>
+`;
         const select = widget.querySelector('.opz-percent-select');
         const resultEl = widget.querySelector('.opz-percent-result');
-
         const update = () => {
             const pct = parseFloat(select.value);
             const result = numeric * pct / 100;
             const formatted = formatMoney(result);
-            resultEl.textContent = formatted;
+            resultEl.textContent = formatted + ' руб.';
             resultEl.dataset.copy = formatted;
         };
-
         select.addEventListener('change', update);
         resultEl.addEventListener('click', async () => {
             const value = resultEl.dataset.copy || resultEl.textContent;
@@ -4291,22 +4420,24 @@ Enter - добавить, Shift+Enter - новая строка"></textarea>
                 console.error('[Проценты] Не удалось скопировать', e);
             }
         });
-
         update();
         cells[1].appendChild(widget);
     }
-
+    function scanApp504Enhancements() {
+        if (!isApp504Page()) return;
+        injectStyles('opz-info-copy-css', INFO_COPY_CSS);
+        document.querySelectorAll('table.table-protocols tr').forEach((row) => {
+            attachInfoCopyButton(row);
+            attachPercentWidget(row);
+        });
+        scanProtocolApplicationButtons();
+    }
     function initPercentCalculator() {
         if (!isApp504Page()) return;
-        const scan = () => {
-            document.querySelectorAll('table.table-protocols tr').forEach(attachPercentWidget);
-            scanProtocolApplicationButtons();
-        };
-        scan();
+        scanApp504Enhancements();
         setupProtocolButtonsObserver();
-        setInterval(scan, 1500);
+        setInterval(scanApp504Enhancements, 1500);
     }
-
     // ============ ПРОТОКОЛ (App504): КНОПКИ В БЛОКЕ ЗАЯВКИ ============
     // 1) «Отклонения» — под dropdown решения комиссии, открывает Google Sheets в новой вкладке.
     // 2) «Реестры»   — под «СМП», открывает то же окно, что и кнопка 📋 в панели.
@@ -4506,7 +4637,7 @@ display: inline-flex !important;
             if (protocolBtnTimer) return;
             protocolBtnTimer = setTimeout(() => {
                 protocolBtnTimer = null;
-                if (isApp504Page()) scanProtocolApplicationButtons();
+                scanApp504Enhancements();
             }, 250);
         });
         // только childList: смена классов/атрибутов кнопками не перезапускает наблюдатель
