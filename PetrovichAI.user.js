@@ -3,8 +3,8 @@
 // @namespace   PAI
 // @description Makes Zakupki better.
 // @license MIT
-// @downloadURL https://github.com/Antoz1/reestr-data/raw/refs/heads/main/ПетровичAI.user.js
-// @updateURL https://github.com/Antoz1/reestr-data/raw/refs/heads/main/ПетровичAI.meta.js
+// @downloadURL https://github.com/Antoz1/reestr-data/raw/refs/heads/main/PetrovichAI.user.js
+// @updateURL https://github.com/Antoz1/reestr-data/raw/refs/heads/main/PetrovichAI.meta.js
 // @author      antoz
 // @homepage    https://antoz.ru/
 // @grant       GM_setValue
@@ -12,13 +12,15 @@
 // @grant       unsafeWindow
 // @grant       GM_xmlhttpRequest
 // @connect     xmlcalendar.ru
+// @connect     trueconf.ru
+// @connect     fas1.trueconf.ru
 // @connect     *.trueconf.ru
 // @connect     cdn.jsdelivr.net
 // @connect     raw.githubusercontent.com
 // @connect     self
 // @run-at      document-idle
 // @match       https://*.rts-tender.ru/*
-// @version     0.2.6
+// @version     0.3.0
 // ==/UserScript==
 
 (function () {
@@ -190,7 +192,6 @@
     background: #00a1f4;
     padding: 1px 3px 2px 3px;
     border-radius: 4px;
-    text-shadow: 0 0 3px #4c4c4e;
     text-decoration: none;
 }
 .opz-info-row b { color: var(--font-color-btn); }
@@ -296,17 +297,17 @@ min-width: 10px;
 .opz-cn-mini.danger:hover, .opz-info-row a:hover, .opz-percent-result:hover, .opz-grbs-copy:hover { filter: brightness(0.9); }
 
 .opz-calc-btn:active, .opz-hc-btn:active, .opz-registry-btn:active, .opz-cn-mini.danger:active, .opz-cn-plus:active, .opz-grbs-refresh:active, .opz-grbs-holidays:active,
-.opz-window-copy:active, .opz-push-copy:active, .opz-window-close:active, .opz-menu-btn:active, .opz-cn-link:active, .opz-grbs-copy:active { box-shadow: inset 0px 4px 5px -2px #4b4b4b; }
+.opz-window-copy:active, .opz-push-copy:active, .opz-window-close:active, .opz-menu-btn:active, .opz-cn-link:active, .opz-grbs-copy:active { box-shadow: inset 0px 0px 6px -2px #4b4b4b; }
 
 .opz-registry-btn:hover, a.opz-registry-btn:active, a.opz-registry-btn:hover, a.opz-registry-btn:focus { filter: brightness(0.9); color: black; text-decoration: none; }
 
 /* ===== OPZ ===== */
-#opz-opz-window .opz-window-content { border: var(--border-base); border-radius: var(--border-radius-1); margin: 5px; }
+#opz-opz-window .opz-window-content { border: var(--border-base); border-radius: var(--border-radius-1); margin: 0 5px 5px 5px; padding: 5px;}
 #opz-opz-window .opz-window-content:focus { box-shadow: inset 0 0 0 2px rgb(204 228 255); }
 #opz-opz-window { background: var(--color-bg); }
 
 /* ===== OPZ push ===== */
-#opz-push-window .opz-window-content { border: var(--border-base); border-radius: var(--border-radius-1); margin: 5px; }
+#opz-push-window .opz-window-content { border: var(--border-base); border-radius: var(--border-radius-1); margin: 0 5px 5px 5px; }
 #opz-push-window { background: var(--color-bg); }
 
 /* ===== Push protocol ===== */
@@ -431,7 +432,7 @@ border-left: 8px solid rgb(188 190 192);
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    margin-left: 5px;
+    margin-left: 7px;
     vertical-align: middle;
     align-items: baseline;
 }
@@ -439,6 +440,7 @@ border-left: 8px solid rgb(188 190 192);
     padding: 6px !important;
     border-radius: var(--border-radius-2);
     cursor: pointer;
+    background: none;
 }
 .opz-percent-eq { font-weight: 700; margin-top: 3px;}
 .opz-percent-result {
@@ -644,7 +646,7 @@ height: auto;
 max-height: 460px;
 min-height: 240px;
 }
-#opz-holidays-window .opz-window-content { scrollbar-width: thin; scrollbar-color: #686868 #e8e8e8; border: var(--border-base); border-radius: var(--border-radius-1); margin: 0 7px 7px 7px; }
+#opz-holidays-window .opz-window-content { scrollbar-width: thin; scrollbar-color: #686868 #e8e8e8; border: var(--border-base); border-radius: var(--border-radius-1); margin: 0 7px 7px 7px; padding-top: 5px;}
 #opz-holidays-window .opz-window-content::-webkit-scrollbar { width: 10px; }
 #opz-holidays-window .opz-window-content::-webkit-scrollbar-track { background: #e8e8e8; border-radius: 5px; }
 #opz-holidays-window .opz-window-content::-webkit-scrollbar-thumb { background: #686868; border-radius: 5px; border: 2px solid #e8e8e8; }
@@ -2642,64 +2644,260 @@ border-radius: var(--border-radius-2);
     }
 
     // ============ УСТАНОВКА РАЗМЕРА ТАБЛИЦЫ = 100 ============
+    // Истина — dataSource грида, подписи дропдаунов врут.
+    // На странице ДВА пейджера: верхний .pagerTop и нижний .k-grid-pager (родной пейджер грида).
+    // kendoPager слушает нативный bubbling change на <select>, а не change виджета DropDownList,
+    // поэтому рабочий путь — dataSource.pageSize(N): он сам делает read() с текущими фильтрами.
     let tableSizeBusy = false;
-
-    function kendoWidget(el, name) {
-        const $ = pageWin.jQuery;
-        if (!$ || !el) return null;
+    let tableSizePromise = null;
+    function pageJQuery() {
         try {
-            return $(el).data(name) || null;
+            return pageWin.jQuery || pageWin.$ || null;
         } catch (e) {
             return null;
         }
     }
-
+    function kendoWidget(el, name) {
+        const $ = pageJQuery();
+        if (!$ || !el) return null;
+        try {
+            const w = $(el).data(name);
+            if (w) return w;
+            const k = pageWin.kendo;
+            if (k && k.widgetInstance) {
+                const inst = k.widgetInstance($(el));
+                const want = String(name || '').replace(/^kendo/, '');
+                if (inst && (!want || inst.options.name === want)) return inst;
+            }
+        } catch (e) {}
+        return null;
+    }
     function sameCalendarDate(a, b) {
         if (!a || !b) return false;
         return a.getFullYear() === b.getFullYear() &&
             a.getMonth() === b.getMonth() &&
             a.getDate() === b.getDate();
     }
-
     function sameValueSet(a, b) {
         const x = (a || []).map(String).slice().sort();
         const y = (b || []).map(String).slice().sort();
         return x.length === y.length && x.every((v, i) => v === y[i]);
     }
-
-    // Только Kendo API (нативный select не трогаем — иначе виджет и грид расходятся
-    // и площадка выполняет догрузку ячеек повторно).
-    async function ensureTableSize100() {
-        if (tableSizeBusy) return false;
+    const TABLE_SIZE_VALUE = '100';
+    const TABLE_SIZE_NUM = 100;
+    function getGridWrap() {
+        const table = getTable();
+        return document.querySelector('#CustomKendoGrid') || (table ? table.closest('.k-grid') : null);
+    }
+    function getAuctionsGrid() {
+        const wrap = getGridWrap();
+        return wrap ? kendoWidget(wrap, 'kendoGrid') : null;
+    }
+    function gridPagerInfo() {
+        const grid = getAuctionsGrid();
+        const ds = grid && grid.dataSource;
+        if (!ds) return null;
+        let size = 0, total = 0, pages = 0;
+        try { size = Number(ds.pageSize()) || 0; } catch (e) {}
+        try { total = Number(ds.total()) || 0; } catch (e) {}
+        try { pages = Number(ds.totalPages()) || 0; } catch (e) {}
+        return { grid, ds, size, total, pages };
+    }
+    // Родной пейджер грида — нижний. Верхний .pagerTop живёт своей жизнью.
+    function getPagerSizeEl() {
+        const wrap = getGridWrap();
+        const boxes = [
+            wrap && wrap.querySelector('.k-grid-pager .k-pager-sizes'),
+            wrap && wrap.querySelector('.k-pager-wrap:not(.pagerTop) .k-pager-sizes'),
+            document.querySelector('.k-grid-pager .k-pager-sizes'),
+            document.querySelector('.k-pager-sizes')
+        ];
+        const box = boxes.find(Boolean);
+        if (!box) return null;
+        return box.querySelector('select') ||
+            box.querySelector('input[data-role="dropdownlist"]') ||
+            box.querySelector('input') || null;
+    }
+    function readPagerSize(el) {
+        if (!el) return '';
+        const dd = kendoWidget(el, 'kendoDropDownList');
+        if (dd) return String(dd.value() ?? '');
+        if (el.tagName === 'SELECT') return String(el.value ?? '');
+        const box = el.closest('.k-pager-sizes') || el.parentElement;
+        const lbl = box && box.querySelector('.k-input-value-text, .k-input-inner, .k-dropdown-value, .k-input');
+        return lbl ? norm(lbl.textContent) : '';
+    }
+    function tableRowsCount() {
+        const table = getTable();
+        return table ? table.querySelectorAll('tbody tr').length : 0;
+    }
+    // Kendo урезает pageSize до total, если записей меньше 100 — это тоже «всё на одной странице».
+    // total = 0 (грид ещё не читал) считаем «ок»: через секунду тик перепроверит уже с данными.
+    function tableSizeIs100() {
+        const info = gridPagerInfo();
+        if (info) return info.size >= TABLE_SIZE_NUM || info.total <= info.size;
+        const el = getPagerSizeEl();
+        return !!el && readPagerSize(el) === TABLE_SIZE_VALUE;
+    }
+    function writeTableSize100() {
+        const info = gridPagerInfo();
+        if (info) {
+            try {
+                info.ds.pageSize(TABLE_SIZE_NUM); // → read() с текущими фильтрами/сортировкой, страница 1
+                return true;
+            } catch (e) {}
+        }
+        // Фолбэк: нативный change — его ловит делегированный обработчик kendoPager.
+        const el = getPagerSizeEl();
+        if (!el || el.tagName !== 'SELECT') return false;
+        const opt = Array.from(el.options).find((o) => o.value === TABLE_SIZE_VALUE || norm(o.textContent) === TABLE_SIZE_VALUE);
+        if (!opt) return false;
+        el.value = opt.value;
+        const E = (pageWin && pageWin.Event) || Event;
+        el.dispatchEvent(new E('change', { bubbles: true }));
+        return true;
+    }
+    // Ждём реальную отрисовку строк, а не только смену pageSize в dataSource.
+    async function waitTableRowsRendered(timeoutMs = 8000) {
+        const started = Date.now();
+        for (;;) {
+            const info = gridPagerInfo();
+            const expected = info ? Math.min(info.total || 0, info.size || 0) : 0;
+            if (tableRowsCount() >= expected) return true;
+            if (Date.now() - started >= timeoutMs) return false;
+            await sleep(200);
+        }
+    }
+    // Повторный вызов не отваливается в false, а ждёт уже идущую установку.
+    async function ensureTableSize100(opts = {}) {
+        if (tableSizePromise) return tableSizePromise;
+        const waitMs = (opts.waitMs != null) ? opts.waitMs : 20000;
         tableSizeBusy = true;
-        try {
-            for (let attempt = 0; attempt < 15; attempt++) {
-                const sel = document.querySelector('.k-pager-sizes select');
-                if (sel) {
-                    const dd = kendoWidget(sel, 'kendoDropDownList');
-                    if (dd) {
-                        if (String(dd.value()) === '100') return true;
-                        dd.value('100');
-                        dd.trigger('change');
-                        await sleep(700);
-                        return true;
-                    }
-                    if (sel.value === '100') return true;
-                    const opt = Array.from(sel.options).find((o) => o.value === '100' || norm(o.textContent) === '100');
-                    if (opt) {
-                        sel.value = opt.value;
-                        sel.dispatchEvent(new Event('change', { bubbles: true }));
-                        await sleep(700);
-                        return true;
-                    }
+        tableSizePromise = (async () => {
+            const started = Date.now();
+            let lastWrite = 0;
+            let changed = false;
+            for (;;) {
+                if (tableSizeIs100()) {
+                    if (changed) await waitTableRowsRendered(8000);
+                    return true;
+                }
+                const now = Date.now();
+                if (now - lastWrite >= 2500 && writeTableSize100()) {
+                    lastWrite = now;
+                    changed = true;
+                }
+                if (Date.now() - started >= waitMs) {
+                    const ok = tableSizeIs100();
+                    if (ok && changed) await waitTableRowsRendered(3000);
+                    return ok;
                 }
                 await sleep(400);
             }
-            return false;
+        })();
+        try {
+            return await tableSizePromise;
         } finally {
             tableSizeBusy = false;
+            tableSizePromise = null;
         }
     }
+    // ============ АВТОУСТАНОВКА 100 СТРОК ============
+    // Вход на «Закупки», SPA-навигация, пересоздание грида, сброс размера площадкой.
+    // Ручной выбор пользователя не перетирается до пересоздания грида/смены страницы.
+    const tableAutoSize = {
+        anchor: null,
+        running: false,
+        failAt: 0,
+        userLocked: false,
+        sets: 0,
+        winStart: 0,
+        blockUntil: 0
+    };
+    document.addEventListener('pointerdown', (e) => {
+        const t = e.target;
+        if (t && t.closest && t.closest('.k-pager-sizes')) tableAutoSize.userLocked = true;
+    }, true);
+    document.addEventListener('keydown', (e) => {
+        const t = e.target;
+        if (t && t.closest && t.closest('.k-pager-sizes')) tableAutoSize.userLocked = true;
+    }, true);
+    async function autoSetTableSize100(reason) {
+        if (!isTablePage()) {
+            tableAutoSize.anchor = null;
+            tableAutoSize.userLocked = false;
+            return false;
+        }
+        if (isTableAutomationBusy()) return false; // сценарии сами управляют таблицей
+        if (Date.now() < tableAutoSize.blockUntil) return false;
+        const anchor = getGridWrap() || getPagerSizeEl();
+        if (anchor !== tableAutoSize.anchor) {
+            tableAutoSize.anchor = anchor;
+            tableAutoSize.userLocked = false;
+            tableAutoSize.failAt = 0;
+            tableAutoSize.sets = 0;
+            tableAutoSize.blockUntil = 0;
+        }
+        if (tableAutoSize.userLocked || tableAutoSize.running) return false;
+        if (tableSizeIs100()) return true;
+        if (Date.now() - tableAutoSize.failAt < 5000) return false;
+        tableAutoSize.running = true;
+        try {
+            const ok = await ensureTableSize100({ waitMs: 20000 });
+            if (!ok) {
+                tableAutoSize.failAt = Date.now();
+                console.warn('[Таблица] Не удалось выставить 100 строк:', reason, tableAutoSize);
+                return false;
+            }
+            const now = Date.now();
+            if (now - tableAutoSize.winStart > 60000) {
+                tableAutoSize.winStart = now;
+                tableAutoSize.sets = 0;
+            }
+            tableAutoSize.sets++;
+            if (tableAutoSize.sets > 6) {
+                tableAutoSize.blockUntil = now + 60000;
+                console.warn('[Таблица] Площадка сбрасывает размер страницы — пауза 60 с.');
+            }
+            await sleep(500);
+            if (!isTableAutomationBusy()) {
+                collectInfo();
+                renderInfo();
+            }
+            return true;
+        } finally {
+            tableAutoSize.running = false;
+        }
+    }
+    try {
+        const tableSizeApi = {
+            ensure: (ms) => ensureTableSize100({ waitMs: ms || 20000 }),
+            auto: () => autoSetTableSize100('manual'),
+            unlock: () => { tableAutoSize.userLocked = false; tableAutoSize.failAt = 0; tableAutoSize.blockUntil = 0; return true; },
+            grid: () => getAuctionsGrid(),
+            // __opzTableSize.state() → gridPageSize:100, pages:2, rows:100, ok:true, pagerLabels:["100","100"]
+            state: () => {
+                const info = gridPagerInfo();
+                return {
+                    busy: tableSizeBusy,
+                    running: tableAutoSize.running,
+                    userLocked: tableAutoSize.userLocked,
+                    sets: tableAutoSize.sets,
+                    gridPageSize: info ? info.size : null,
+                    total: info ? info.total : null,
+                    pages: info ? info.pages : null,
+                    rows: tableRowsCount(),
+                    ok: tableSizeIs100(),
+                    pagerLabels: Array.from(document.querySelectorAll('.k-pager-sizes')).map((b) => {
+                        const l = b.querySelector('.k-input-value-text, .k-input-inner, .k-input');
+                        return l ? norm(l.textContent) : '';
+                    })
+                };
+            }
+        };
+        window.__opzTableSize = tableSizeApi;
+        pageWin.__opzTableSize = tableSizeApi;
+    } catch (e) {}
 
     // ============ УСТАНОВКА СТАТУСОВ ============
     function setLotStates(values) {
@@ -3490,7 +3688,7 @@ border-radius: var(--border-radius-2);
 Список: через запятую, пробел или с новой строки
 Диапазон: 01.01-08.01.2026 или 01.01..08.01
 Enter - добавить, Shift+Enter - новая строка"></textarea>
-<button class="opz-hc-btn opz-hc-add" id="opz-hc-add" type="button" title="Добавить (Enter)">＋</button>
+<button class="opz-hc-btn opz-hc-add" id="opz-hc-add" type="button" title="Добавить (Enter)">➕</button>
 <button class="opz-hc-btn" id="opz-hc-pick" type="button" title="Выбрать дату в календаре">📅</button>
 <input type="date" class="opz-hc-native" id="opz-hc-native" tabindex="-1" aria-hidden="true">
 </div>
@@ -4431,12 +4629,22 @@ Enter - добавить, Shift+Enter - новая строка"></textarea>
             attachPercentWidget(row);
         });
         scanProtocolApplicationButtons();
+        scanNdApplications();
+        scanCheckoButtons();
     }
     function initPercentCalculator() {
         if (!isApp504Page()) return;
         scanApp504Enhancements();
         setupProtocolButtonsObserver();
         setInterval(scanApp504Enhancements, 1500);
+    }
+    let app504Started = false;
+
+    function ensureApp504Enhancements() {
+        if (!isApp504Page() || app504Started) return;
+        app504Started = true;
+        initPercentCalculator();
+        initNdRegistry();
     }
     // ============ ПРОТОКОЛ (App504): КНОПКИ В БЛОКЕ ЗАЯВКИ ============
     // 1) «Отклонения» — под dropdown решения комиссии, открывает Google Sheets в новой вкладке.
@@ -4497,8 +4705,8 @@ display: inline-flex !important;
         a.href = PROTOCOL_REJECTIONS_URL;
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
-        a.title = 'Причины отклонений';
-        a.innerHTML = '<span class="opz-proto-btn-ico">⚠️</span><span>Отклонения</span><span class="opz-proto-btn-ext">↗</span>';
+        a.title = 'Основания отклонений';
+        a.innerHTML = '<span class="opz-proto-btn-ico">⚠️</span><span>Отклонения</span>';
         a.addEventListener('click', (e) => e.stopPropagation());
         return a;
     }
@@ -4508,7 +4716,7 @@ display: inline-flex !important;
         b.type = 'button';
         b.className = 'opz-proto-btn opz-proto-btn--reg';
         b.setAttribute('aria-pressed', 'false');
-        b.title = 'Реестры — открыть окно';
+        b.title = 'Реестры';
         b.innerHTML = '<span class="opz-proto-btn-ico">📋</span><span>Реестры</span>';
         b.addEventListener('click', (e) => {
             e.preventDefault();
@@ -4616,7 +4824,7 @@ display: inline-flex !important;
         document.querySelectorAll('.opz-proto-btn--reg').forEach((b) => {
             b.classList.toggle('opz-proto-btn--active', open);
             b.setAttribute('aria-pressed', open ? 'true' : 'false');
-            b.title = open ? 'Реестры — закрыть окно' : 'Реестры — открыть окно';
+            b.title = open ? 'Реестры - закрыть окно' : 'Реестры - открыть окно';
         });
     }
 
@@ -5293,7 +5501,7 @@ display: inline-flex !important;
 
     const CN_CSS = `
 #opz-complaints-window { width: 990px; height: 700px; min-width: 990px; min-height: 700px; }
-#opz-complaints-window .opz-window-content { display: flex; gap: 6px; padding: 5px; overflow: hidden; }
+#opz-complaints-window .opz-window-content { display: flex; gap: 6px; padding: 0 5px 5px 5px; overflow: hidden; }
 .opz-cn-left, .opz-cn-right {
 padding: 0;
 box-sizing: border-box;
@@ -6197,7 +6405,7 @@ background: #fff5e6; color: #8a5200 !important; font-size: 11px; cursor: pointer
 <div class="opz-cn-hint" id="opz-cn-hint"></div>
 <div class="opz-cn-row" id="opz-cn-inputrow">
 <textarea class="opz-cn-ta" id="opz-cn-input" rows="1" spellcheck="false"></textarea>
-<button class="opz-cn-plus" id="opz-cn-add" type="button" title="Добавить (Enter)">＋</button>
+<button class="opz-cn-plus" id="opz-cn-add" type="button" title="Добавить (Enter)">➕</button>
 </div>
 <div class="opz-cn-kind" id="opz-cn-kind" style="display:none">
 <button type="button" class="k-complaint" data-kind="complaint">Жалоба</button>
@@ -6469,7 +6677,7 @@ ${note}
         if (editing) {
             presc = `<button type="button" class="opz-cn-presc-btn" disabled>${it.prescription ? 'Удалить предп.' : 'Предписание'}</button>`;
         } else if (cnEditing === it.id) {
-            presc = `<span class="opz-cn-presc-edit"><textarea class="opz-cn-presc-ta" data-role="presc" rows="1" spellcheck="false" placeholder="Суть предписания">${escapeHtml(cnPrescDraft)}</textarea><button class="opz-cn-plus" type="button" data-act="presc-add" title="Добавить предписание">＋</button></span>`;
+            presc = `<span class="opz-cn-presc-edit"><textarea class="opz-cn-presc-ta" data-role="presc" rows="1" spellcheck="false" placeholder="Суть предписания">${escapeHtml(cnPrescDraft)}</textarea><button class="opz-cn-plus" type="button" data-act="presc-add" title="Добавить предписание">➕</button></span>`;
         } else if (it.prescription) {
             presc = `<button type="button" class="opz-cn-presc-btn del" data-act="presc-del">Удалить предп.</button>`;
         } else {
@@ -7165,9 +7373,9 @@ background: rgba(255,255,255,.12); color: #000027; border: 1px solid rgba(255,25
 white-space: nowrap;
 }
 .opz-grbs-chip b { font-weight: 700; }
-.opz-grbs-chip.k-today { background: rgba(0,161,244,.30); border-color: rgba(0,161,244,.55); }
-.opz-grbs-chip.k-urgent { background: rgba(226,30,50,.30); border-color: rgba(226,30,50,.55); }
-.opz-grbs-chip.k-warn { background: rgba(240,170,0,.28); border-color: rgba(240,170,0,.5); }
+.opz-grbs-chip.k-today { background: rgb(75 185 243); }
+.opz-grbs-chip.k-urgent { background: rgb(255 136 136); }
+.opz-grbs-chip.k-warn { background: rgb(239 220 175); }
 .opz-grbs-stale {
 padding: 2px;
     width: 340px;
@@ -7587,7 +7795,7 @@ border: 3px solid #cfd8de; border-top-color: #00a1f4; animation: opzGrbsSpin .8s
             }
             clearDateInput('PublishDateFrom');
             clearDateInput('PublishDateTo');
-            grbsSetStep(win, 'Выставляю статусы и диапазон «Завершение подачи»…');
+            grbsSetStep(win, 'Выставляю статусы и диапазоны…');
             setLotStates(GRBS_STATUS_VALUES);
             setDateInput('ApplicationEndDateFrom', today);
             setDateInput('ApplicationEndDateTo', rangeEnd);
@@ -7596,7 +7804,7 @@ border: 3px solid #cfd8de; border-top-color: #00a1f4; animation: opzGrbsSpin .8s
             const before = getTableSignature();
             const search = document.querySelector('.searchButton') || document.querySelector('input[type="submit"][value="Найти"]');
             if (!search) throw new Error('Не найдена кнопка «Найти».');
-            grbsSetStep(win, 'Ищу закупки одним запросом…');
+            grbsSetStep(win, 'Ищу закупки…');
             search.click();
             await waitForTableUpdate(before, 35000);
             await ensureTableSize100();
@@ -7613,8 +7821,8 @@ border: 3px solid #cfd8de; border-top-color: #00a1f4; animation: opzGrbsSpin .8s
                 count: 0,
                 html: grbsBuildMorning(rows, today, plus2)
             }];
-            grbsBuildCategorized(rows, formatDate(plus7), headerWarn, 'warn', 'ВНИМАНИЕ').forEach((b) => blocks.push(b));
             grbsBuildCategorized(rows, formatDate(plus2), headerUrgent, 'urgent', 'СРОЧНО').forEach((b) => blocks.push(b));
+            grbsBuildCategorized(rows, formatDate(plus7), headerWarn, 'warn', 'ВНИМАНИЕ').forEach((b) => blocks.push(b));
 
             grbsRender(win, blocks, {
                 today,
@@ -7747,7 +7955,7 @@ border: 3px solid #cfd8de; border-top-color: #00a1f4; animation: opzGrbsSpin .8s
         applyFontSize();
         renderInfo();
         initScribe();
-        initPercentCalculator();
+        ensureApp504Enhancements();
 
         window.__opzScribeTest = {
             show: () => showScribe(),
@@ -7759,10 +7967,7 @@ border: 3px solid #cfd8de; border-top-color: #00a1f4; animation: opzGrbsSpin .8s
         };
 
         if (isTablePage()) {
-            await ensureTableSize100();
-            await sleep(800);
-            collectInfo();
-            renderInfo();
+            autoSetTableSize100('init');
         }
 
         if (isParticipantPage()) {
@@ -7773,15 +7978,8 @@ border: 3px solid #cfd8de; border-top-color: #00a1f4; animation: opzGrbsSpin .8s
             updatePanelVisibility();
             applyUpgradeCss();
             applyFontSize();
-            if (!isTablePage() || isTableAutomationBusy()) return;
-            if (!acquireTableLock('nav')) return;
-            ensureTableSize100()
-                .then(() => sleep(800))
-                .then(() => {
-                collectInfo();
-                renderInfo();
-            })
-                .finally(() => releaseTableLock('nav'));
+            if (!isTablePage()) return;
+            autoSetTableSize100('nav');
         };
         pageWin.addEventListener('popstate', onTableNavChange);
         pageWin.addEventListener('hashchange', onTableNavChange);
@@ -7792,7 +7990,11 @@ border: 3px solid #cfd8de; border-top-color: #00a1f4; animation: opzGrbsSpin .8s
 
         setInterval(() => {
             updatePanelVisibility();
-            if (isTablePage()) setupTableObserver();
+            if (isTablePage()) {
+                setupTableObserver();
+                autoSetTableSize100('tick');
+            }
+            if (isApp504Page()) ensureApp504Enhancements();
         }, 1000);
         try {
             pageWin.__opzScribeTest = window.__opzScribeTest;
@@ -7801,5 +8003,474 @@ border: 3px solid #cfd8de; border-top-color: #00a1f4; animation: opzGrbsSpin .8s
         } catch (e) {}
     }
 
+    // ============ ЧЕККО ============
+    const CHECKO_URL = 'https://checko.ru/';
+    // Ячейка «Участник закупки» отличается по типам протоколов:
+    // вторые части — tr.applicationTR td[ng-if="visibilityConfig.isSupplierName"];
+    // итоги аукциона — td.supplier-info-col (без applicationTR и без ng-if).
+    const CHECKO_TD_SEL = [
+        'tr.applicationTR td[ng-if="visibilityConfig.isSupplierName"]',
+        'td[ng-if*="visibilityConfig.isSupplierName"]',
+        'td.supplier-info-col'
+    ].join(',');
+    // Общий сборщик для Чекко и Недостоверки. Запасной якорь — span с ИНН
+    // (есть во всех шаблонах протоколов), через него ловим прочие типы протоколов.
+    function opzSupplierCells() {
+        const set = new Set();
+        document.querySelectorAll(CHECKO_TD_SEL).forEach((td) => set.add(td));
+        document.querySelectorAll('span[ng-if*="application.SupplierInn"]').forEach((el) => {
+            const td = el.closest('td');
+            if (td) set.add(td);
+        });
+        return Array.from(set).filter((td) => !isProtocolCommissionCell(td));
+    }
+    const CHECKO_CSS = `
+.opz-checko-wrap { display: block; margin-top: 6px; }
+.opz-checko-badge {
+display: inline-block;
+padding: 2px 9px;
+border: 1px solid #7fb3e8;
+border-radius: var(--border-radius-2);
+background: #eaf3ff;
+color: #0b3d5c !important;
+font-family: inherit;
+font-weight: 600;
+font-size: 12px;
+line-height: 18px;
+text-decoration: none !important;
+cursor: pointer;
+}
+.opz-checko-badge:hover { background: #d9eaff; color: #0b3d5c !important; text-decoration: none !important; }
+.opz-checko-badge:active { box-shadow: inset 0 2px 3px 0 rgba(75,75,75,.4); }
+`;
+    function checkoLinkHtml(cls, title) {
+        return `<a class="${cls}" href="${CHECKO_URL}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(title || 'Открыть checko.ru в новой вкладке')}">🔎 Чекко</a>`;
+    }
+    function attachCheckoButton(td) {
+        if (!td || td.querySelector('.opz-checko-wrap')) return;
+        const wrap = document.createElement('span');
+        wrap.className = 'opz-checko-wrap';
+        wrap.innerHTML = checkoLinkHtml('opz-checko-badge');
+        const link = wrap.firstChild;
+        link.addEventListener('click', (e) => e.stopPropagation());
+        const nd = td.querySelector('.opz-nd-wrap');
+        if (nd) td.insertBefore(wrap, nd);
+        else td.appendChild(wrap);
+    }
+    // Не зависит от загрузки реестра НД: кнопка есть в каждой заявке всегда.
+    function scanCheckoButtons() {
+        if (!isApp504Page()) return;
+        injectStyles('opz-checko-css', CHECKO_CSS);
+        opzSupplierCells().forEach(attachCheckoButton);
+    }
+
+    // ============ НЕДОСТОВЕРНЫЕ ДАННЫЕ (ФАС / СПб) ============
+    const ND_STATUS_URL = 'https://raw.githubusercontent.com/Antoz1/reestr-data/refs/heads/main/status.json';
+    const ND_DATA_URL   = 'https://raw.githubusercontent.com/Antoz1/reestr-data/refs/heads/main/data.json';
+    const ND_DATA_KEY   = 'opz_nd_data_v1';
+    const ND_CHECK_KEY  = 'opz_nd_lastcheck_v1';
+    // Селектор ячейки участника — общий с Чекко: opzSupplierCells().
+    const ND_FORM_STOP  = new Set(['ооо','оао','зао','пао','ао','ано','ип','кфх','нао','тсж','фгуп','гуп','муп','гбу','мбу','мау','мку','чоо','чооп']);
+    const ND_REG_LABEL  = { fas: 'ФАС России', spb: 'Закупки СПб' };
+    const ND_TYPE_LABEL = { red: 'Обнаружен ИНН', yin: 'Обнаружен ИНН (СПб)', yn: 'По наименованию' };
+    const ND_TYPE_RANK  = { red: 0, yin: 1, yn: 2 };
+
+    const ND_CSS = `
+.opz-nd-wrap{display:block;margin-top:6px;}
+.opz-nd-badge{display:inline-block;padding:2px 9px;font-size:12px;line-height:18px;border-radius:var(--border-radius-2);border:1px solid;cursor:pointer;font-family:inherit;font-weight:600;}
+.opz-nd-badge--red{background:#fdecea;border-color:#e57373;color:#b71c1c !important;}
+.opz-nd-badge--red:hover{background:#fbd9d3;}
+.opz-nd-badge--yellow{background:#fff8e1;border-color:#ffd54f;color:#8a6d1a !important;}
+.opz-nd-badge--yellow:hover{background:#ffecb3;}
+#opz-nd-window{width:980px;height:640px;min-width:820px;min-height:500px;}
+#opz-nd-window .opz-window-content{display:flex;flex-direction:column;padding:5px;overflow:hidden;margin:0 5px 5px 5px;border:var(--border-base);border-radius:var(--border-radius-1);}
+.opz-nd-body{flex:1 1 auto;display:flex;min-height:0;gap:6px;}
+.opz-nd-left{flex:0 0 340px;min-width:280px;border:var(--border-base);border-radius:var(--border-radius-1);display:flex;flex-direction:column;min-height:0;background:var(--color-bg);}
+.opz-nd-toolbar{display:flex;align-items:center;gap:4px;padding:6px 8px;
+    margin: 5px 5px 0 5px;border-bottom:1px solid #e5e5e5;flex-wrap:wrap;background:var(--bg-title);
+    border-radius: var(--border-radius-2);}
+.opz-nd-refresh{
+    min-width: 10px;padding:3px 8px;border:0;border-radius:var(--border-radius-2);background:var(--petrovich-btn-bg);cursor:pointer;font-family:inherit;font-weight:600;}
+.opz-nd-refresh:hover{filter:brightness(.9);}
+.opz-nd-refresh:disabled{opacity:.55;cursor:wait;}
+.opz-nd-fresh{font-size:11px;color:#555;flex:1 1 auto;}
+.opz-nd-cards{flex:1 1 auto;overflow:auto;padding:4px;}
+.opz-nd-cards::-webkit-scrollbar{width:9px;}
+.opz-nd-cards::-webkit-scrollbar-track{background:#e8e8e8;border-radius:5px;}
+.opz-nd-cards::-webkit-scrollbar-thumb{background:#686868;border-radius:5px;border:2px solid #e8e8e8;}
+.opz-nd-cards::-webkit-scrollbar-thumb:hover{background:#00a1f4;}
+.opz-nd-card{padding:7px 8px 7px 11px;border:var(--border-base);border-left:4px solid transparent;border-radius:var(--border-radius-2);margin-bottom:4px;cursor:pointer;background:var(--color-bg);}
+.opz-nd-card:hover{background:#f7f7f7;}
+.opz-nd-card.sel{background:#eaf6fd;}
+.opz-nd-card--red{border-left-color:#d64541;}
+.opz-nd-card--yellow{border-left-color:#f0b429;}
+.opz-nd-card-name{font-weight:600;font-size:12px;word-break:break-word;line-height:1.3;}
+.opz-nd-card-meta{font-size:11px;color:#666;margin-top:2px;}
+.opz-nd-card-type{font-size:10.5px;margin-top:2px;color:#888;}
+.opz-nd-right{flex:1 1 auto;overflow:auto;padding:5px;border:var(--border-base);border-radius:var(--border-radius-1);min-width:0;}
+.opz-nd-field{    display: flex;
+    flex-direction: column;}
+.opz-nd-label{
+font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    background: var(--bg-title);
+    border: solid #e0e2e7;
+    border-top-width: 1px;
+    border-bottom-width: 0;
+    border-right-width: 1px;
+    border-left-width: 1px;
+    border-radius: 5px 5px 0 0;
+    letter-spacing: .3px;
+    }
+.opz-nd-value{font-size: 12px;
+    border: var(--border-base);
+    border-radius: 0 0 5px 5px;
+    margin: 0 0 5px 0;
+    padding: 2px 5px;
+    word-break: break-word;
+    line-height: 1.4;}
+.opz-nd-num{display:inline-block;margin:0 6px 4px 0;}
+a.opz-nd-num{color:#0077b6 !important;}
+.opz-nd-empty{color:#999;padding:20px;text-align:center;font-size:12px;}
+.opz-nd-checko{display:inline-block;margin-left:6px;padding:0 7px;border:1px solid #7fb3e8;border-radius:var(--border-radius-2);background:#eaf3ff;color:#0b3d5c !important;font-size:11px;font-weight:600;line-height:17px;text-decoration:none !important;white-space:nowrap;}
+.opz-nd-checko:hover{background:#d9eaff;text-decoration:none !important;}
+.opz-nd-sources{flex:0 0 auto;margin:5px 5px 0 5px;padding:5px 7px;font-size:11px;line-height:1.35;background:#eaf6fd;border-radius:var(--border-radius-2);color:#343846;}
+.opz-nd-sources a{color:#0077b6 !important;text-decoration:underline;}
+.opz-nd-sources a:hover{text-decoration:none;}
+`;
+
+    // Состояние модуля
+    const ndState = {
+        data: null,          // {version, total, records}
+        byInn: new Map(),
+        byName: new Map(),
+        byPerson: new Map(),
+        updating: false,
+        error: null,
+        open: null,          // {name, inn} текущего открытого окна
+        current: [],         // матчи открытого окна
+        win: null
+    };
+
+    // ---- утилиты ----
+    function ndNameKey(s) {
+        if (!s) return '';
+        return String(s).toLowerCase()
+            .replace(/ё/g, 'е')
+            .replace(/[«»„“”"'`]/g, ' ')
+            .replace(/\u00a0/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    // Ключ «фамилия|инициалы» для ИП/физлиц; null — не человек
+    function ndPersonKey(raw) {
+        let s = ndNameKey(raw)
+        .replace(/^(?:индивидуальный предприниматель|ип|глава крестьянского фермерского хозяйства|глава кфх|кфх)\s+/, '');
+        const t = s.split(' ').filter(Boolean);
+        if (t.length < 2 || t.length > 4) return null;
+        const sur = t[0];
+        if (!/^[а-я-]{2,}$/.test(sur) || ND_FORM_STOP.has(sur)) return null;
+        const rest = t.slice(1);
+        let ini = null;
+        if (rest.length === 1 && /^[а-я]\.?[а-я]\.?$/.test(rest[0])) {
+            const core = rest[0].replace(/\./g, '');
+            ini = [core[0], core[1]];
+        } else if (rest.length === 2 && rest.every(x => /^[а-я]\.?$/.test(x))) {
+            ini = rest.map(x => x[0]);
+        } else if (rest.length === 2 && rest.every(x => /^[а-я-]{2,}$/.test(x))) {
+            ini = rest.map(x => x[0]);
+        }
+        return ini ? sur + '|' + ini.join('') : null;
+    }
+
+    function ndPush(map, key, rec) {
+        if (!key) return;
+        const a = map.get(key);
+        if (a) a.push(rec); else map.set(key, [rec]);
+    }
+
+    function ndBuildIndexes() {
+        ndState.byInn.clear(); ndState.byName.clear(); ndState.byPerson.clear();
+        if (!ndState.data) return;
+        for (const rec of ndState.data.records) {
+            rec._inn = String(rec.inn || '').trim();
+            if (/^\d{10}(\d{2})?$/.test(rec._inn)) ndPush(ndState.byInn, rec._inn, rec);
+            ndPush(ndState.byName, ndNameKey(rec.organization), rec);
+            ndPush(ndState.byPerson, ndPersonKey(rec.organization), rec);
+        }
+    }
+
+    // Схлопывание одинаковых записей: registry+inn+organization+document+subject → одна карточка, номера объединяются
+    function ndFindMatches(name, inn) {
+        const picked = [], seen = new Set();
+        const add = (rec, type) => { if (!seen.has(rec)) { seen.add(rec); picked.push({ rec, type }); } };
+        if (inn) {
+            for (const r of ndState.byInn.get(inn) || []) add(r, r.registry === 'fas' ? 'red' : 'yin');
+        }
+        for (const r of ndState.byName.get(ndNameKey(name)) || []) add(r, 'yn');
+        const pk = ndPersonKey(name);
+        if (pk) for (const r of ndState.byPerson.get(pk) || []) add(r, 'yn');
+
+        const groups = new Map();
+        for (const { rec, type } of picked) {
+            const key = [rec.registry, rec._inn, ndNameKey(rec.organization), rec.document || '', rec.subject || ''].join('\u0001');
+            let g = groups.get(key);
+            if (!g) {
+                g = { organization: rec.organization, inn: rec._inn, registry: rec.registry,
+                     document: rec.document, subject: rec.subject, numbers: [], _set: new Set(), type };
+                groups.set(key, g);
+            }
+            for (const n of rec.numbers || []) {
+                const s = String(n).trim();
+                if (s && !g._set.has(s)) { g._set.add(s); g.numbers.push(s); }
+            }
+        }
+        const out = [...groups.values()];
+        out.forEach(g => delete g._set);
+        out.sort((a, b) => ND_TYPE_RANK[a.type] - ND_TYPE_RANK[b.type]);
+        return out;
+    }
+
+    function ndNoticeUrl(n) {
+        if (/^\d{19}$/.test(n)) return 'https://zakupki.gov.ru/epz/order/notice/ok20/view/common-info.html?regNumber=' + n;
+        if (/^\d{11}$/.test(n)) return 'https://zakupki.gov.ru/epz/order/notice/notice223/common-info.html?regNumber=' + n;
+        return null;
+    }
+
+    function ndFetchJson(url) {
+        if (typeof GM_xmlhttpRequest === 'function') {
+            return new Promise((resolve, reject) => {
+                GM_xmlhttpRequest({
+                    method: 'GET', url, timeout: 30000,
+                    onload: r => {
+                        if (r.status >= 200 && r.status < 300) {
+                            try { resolve(JSON.parse(r.responseText)); } catch (e) { reject(e); }
+                        } else reject(new Error('HTTP ' + r.status));
+                    },
+                    onerror: () => reject(new Error('сеть недоступна')),
+                    ontimeout: () => reject(new Error('таймаут'))
+                });
+            });
+        }
+        return fetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    }
+
+    function ndFmtVersion(iso) {
+        const d = new Date(iso);
+        if (isNaN(d)) return String(iso || '—');
+        const p = x => String(x).padStart(2, '0');
+        return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    }
+
+    // ---- кэш и обновление ----
+    async function ndEnsureData(force) {
+        if (ndState.updating) return;
+        const cached = ndState.data;
+        const last = readStorage(ND_CHECK_KEY);
+        const sameDay = last && new Date(Number(last)).toDateString() === new Date().toDateString();
+        if (!force && cached && sameDay) return;
+
+        ndState.updating = true; ndState.error = null; ndRefreshToolbar();
+        try {
+            const status = await ndFetchJson(ND_STATUS_URL + '?_=' + Date.now());
+            writeStorage(ND_CHECK_KEY, String(Date.now()));
+            const ver = status && status.last_run;
+            if (!cached || (ver && ver !== cached.version)) {
+                const data = await ndFetchJson(ND_DATA_URL + '?_=' + Date.now());
+                if (!data || !Array.isArray(data.records)) throw new Error('некорректный data.json');
+                const pack = {
+                    version: (data.meta && data.meta.generated_at) || ver || String(Date.now()),
+                    total: (data.meta && data.meta.total) || data.records.length,
+                    records: data.records
+                };
+                writeStorage(ND_DATA_KEY, JSON.stringify(pack));
+                ndState.data = pack;
+                ndBuildIndexes();
+                scanNdApplications(true);
+                console.info('[ND] реестр обновлён:', pack.version, 'записей:', pack.total);
+            }
+        } catch (e) {
+            ndState.error = String((e && e.message) || e);
+            console.warn('[ND] обновление не удалось, работаем на кэше:', ndState.error);
+        } finally {
+            ndState.updating = false;
+            ndRefreshToolbar();
+            if (ndState.open) ndFillWindow();
+        }
+    }
+
+    function ndLoadCache() {
+        try {
+            const raw = readStorage(ND_DATA_KEY);
+            const obj = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : null;
+            if (obj && Array.isArray(obj.records) && obj.records.length) {
+                ndState.data = obj;
+                ndBuildIndexes();
+            }
+        } catch (e) {}
+    }
+
+    // ---- DOM: извлечение участника и вставка метки ----
+    function ndExtractParticipant(td) {
+        let name = '';
+        for (const n of td.childNodes) if (n.nodeType === 3) name += ' ' + n.textContent;
+        name = name.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+        const m = (td.textContent || '').match(/ИНН\s*[:№]?\s*(\d{10}|\d{12})(?!\d)/i);
+        return { name, inn: m ? m[1] : null };
+    }
+
+    function scanNdApplications(force) {
+        if (!isApp504Page() || !ndState.data) return;
+        injectStyles('opz-nd-css', ND_CSS);
+        const ver = ndState.data.version;
+        opzSupplierCells().forEach(td => {
+            const done = td.getAttribute('data-opz-nd-ver');
+            if (!force && done === ver) return;
+            td.querySelectorAll('.opz-nd-wrap').forEach(n => n.remove());
+            td.setAttribute('data-opz-nd-ver', ver);
+            const p = ndExtractParticipant(td);
+            if (!p.name && !p.inn) return;
+            const matches = ndFindMatches(p.name, p.inn);
+            if (!matches.length) return;
+            const wrap = document.createElement('span');
+            wrap.className = 'opz-nd-wrap';
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'opz-nd-badge ' + (matches.some(m => m.type === 'red') ? 'opz-nd-badge--red' : 'opz-nd-badge--yellow');
+            btn.textContent = '⚠ Недостоверка · ' + matches.length;
+            btn.title = 'Найдены недостоверные сведения (ФАС/СПб)';
+            btn.addEventListener('click', () => ndOpenWindow(p));
+            wrap.appendChild(btn);
+            td.appendChild(wrap);
+        });
+    }
+
+    // ---- окно ----
+    function ndOpenWindow(p) {
+        ndState.open = p;
+        ndState.win = showWindow('opz-nd-window', 'Недостоверные данные', ndWindowHtml(), { noCopy: true });
+        ndBindWindow();
+        ndFillWindow();
+    }
+
+    const ND_FAS_URL = 'https://fas.gov.ru/pages/reestr_kompanij_nedostoverno';
+    const ND_SPB_URL = 'https://gz-spb.ru/content/3279/inaccurate-info';
+    const ND_SOURCES_HTML = `<div class="opz-nd-sources">Данные собраны из реестров недостоверных сведений ` +
+`<a href="${ND_FAS_URL}" target="_blank" rel="noopener noreferrer">ФАС России</a> и ` +
+`<a href="${ND_SPB_URL}" target="_blank" rel="noopener noreferrer">Закупки Петербурга</a>.</div>`;
+    function ndWindowHtml() {
+        return `<div class="opz-nd-body">
+<div class="opz-nd-left">
+<div class="opz-nd-toolbar">
+<span class="opz-nd-fresh" id="opz-nd-fresh"></span>
+<button class="opz-nd-refresh" id="opz-nd-refresh" type="button" title="Принудительно проверить и обновить кэш реестра">🔄 Обновить</button>
+</div>
+${ND_SOURCES_HTML}
+<div class="opz-nd-cards" id="opz-nd-cards"></div>
+</div>
+<div class="opz-nd-right" id="opz-nd-right"></div>
+</div>`;
+    }
+
+    function ndBindWindow() {
+        const win = ndState.win;
+        if (!win) return;
+        const btn = win.querySelector('#opz-nd-refresh');
+        if (btn) btn.addEventListener('click', () => ndEnsureData(true));
+    }
+
+    function ndRefreshToolbar() {
+        const win = ndState.win;
+        if (!win) return;
+        const fresh = win.querySelector('#opz-nd-fresh');
+        const btn = win.querySelector('#opz-nd-refresh');
+        if (!fresh) return;
+        let t = ndState.data ? ('Обновлено ' + ndFmtVersion(ndState.data.version) + ' · ' + ndState.data.total + ' записей') : 'нет данных';
+        if (ndState.updating) t += ' · обновление…';
+        else if (ndState.error) t += ' · ⚠ ' + ndState.error;
+        fresh.textContent = t;
+        if (btn) btn.disabled = ndState.updating;
+    }
+
+    function ndFillWindow() {
+        const win = ndState.win;
+        if (!win || !ndState.open) return;
+        const cards = win.querySelector('#opz-nd-cards');
+        const right = win.querySelector('#opz-nd-right');
+        if (!cards || !right) return;
+        cards.innerHTML = ''; right.innerHTML = '';
+        const matches = ndFindMatches(ndState.open.name, ndState.open.inn);
+        ndState.current = matches;
+        if (!matches.length) {
+            cards.innerHTML = '<div class="opz-nd-empty">Совпадений не найдено</div>';
+            right.innerHTML = '<div class="opz-nd-empty">—</div>';
+            ndRefreshToolbar();
+            return;
+        }
+        matches.forEach((m, i) => {
+            const card = document.createElement('div');
+            card.className = 'opz-nd-card ' + (m.type === 'red' ? 'opz-nd-card--red' : 'opz-nd-card--yellow');
+            card.innerHTML = `<div class="opz-nd-card-name">${escapeHtml(m.organization)}</div>
+            <div class="opz-nd-card-meta">ИНН ${escapeHtml(m.inn || '—')} · ${escapeHtml(ND_REG_LABEL[m.registry] || m.registry)}</div>
+            <div class="opz-nd-card-type">${escapeHtml(ND_TYPE_LABEL[m.type])}</div>`;
+            card.addEventListener('click', () => ndSelectCard(i));
+            cards.appendChild(card);
+        });
+        ndSelectCard(0);
+        ndRefreshToolbar();
+    }
+
+    function ndSelectCard(i) {
+        const win = ndState.win;
+        if (!win) return;
+        win.querySelectorAll('.opz-nd-card').forEach((c, j) => c.classList.toggle('sel', j === i));
+        ndRenderDetails(ndState.current[i]);
+    }
+
+    function ndField(label, valueHtml) {
+        return `<div class="opz-nd-field"><div class="opz-nd-label">${escapeHtml(label)}</div><div class="opz-nd-value">${valueHtml}</div></div>`;
+    }
+
+    function ndClean(v) {
+        const s = String(v ?? '').trim();
+        return (s && s !== '-') ? s : '—';
+    }
+
+    function ndRenderDetails(m) {
+        const right = ndState.win && ndState.win.querySelector('#opz-nd-right');
+        if (!right || !m) return;
+        let numsHtml = '';
+        if (m.numbers && m.numbers.length) {
+            numsHtml = m.numbers.map(n => {
+                const u = ndNoticeUrl(n);
+                if (u) {
+                    const title = /^\d{19}$/.test(n) ? 'Открыть извещение в 44-ФЗ (ЕИС)' : 'Открыть извещение в 223-ФЗ (ЕИС)';
+                    return `<a class="opz-nd-num" href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer" title="${title}">${escapeHtml(n)}</a>`;
+                }
+                return `<span class="opz-nd-num">${escapeHtml(n)}</span>`;
+            }).join('');
+        } else numsHtml = '—';
+
+        right.innerHTML =
+            ndField('Наименование', escapeHtml(ndClean(m.organization))) +
+            ndField('ИНН', escapeHtml(ndClean(m.inn)) + ' ' + checkoLinkHtml('opz-nd-checko')) +
+            ndField('Реестр', escapeHtml(ND_REG_LABEL[m.registry] || m.registry)) +
+            ndField('Способ обнаружения', escapeHtml(ND_TYPE_LABEL[m.type])) +
+            ndField('Реквизиты договора', escapeHtml(ndClean(m.document))) +
+            ndField('Предмет договора', escapeHtml(ndClean(m.subject))) +
+            ndField('Предоставил в закупках', numsHtml);
+        right.scrollTop = 0;
+    }
+
+    // ---- точка входа ----
+    function initNdRegistry() {
+        if (!isApp504Page()) return;
+        injectStyles('opz-nd-css', ND_CSS);
+        ndLoadCache();
+        scanNdApplications();
+        ndEnsureData(false);
+    }
     init();
 })();
