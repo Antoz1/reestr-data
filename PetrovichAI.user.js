@@ -3,8 +3,8 @@
 // @namespace   PAI
 // @description Makes Zakupki better.
 // @license MIT
-// @downloadURL https://github.com/Antoz1/reestr-data/raw/refs/heads/main/PetrovichAI.user.js
-// @updateURL https://github.com/Antoz1/reestr-data/raw/refs/heads/main/PetrovichAI.meta.js
+// @downloadURL https://raw.githubusercontent.com/Antoz1/reestr-data/refs/heads/main/PetrovichAI.user.js
+// @updateURL   https://raw.githubusercontent.com/Antoz1/reestr-data/refs/heads/main/PetrovichAI.meta.js
 // @author      antoz
 // @homepage    https://antoz.ru/
 // @require     https://raw.githubusercontent.com/Antoz1/reestr-data/863baeea2f473e55a59a94622d4e136c3d00bba3/clippy/clippy.js#sha256=0be326613b4e105f86d70bafdcd36d8617fedae4647e0a55a09badbfb10fc694
@@ -21,7 +21,7 @@
 // @connect     self
 // @run-at      document-idle
 // @match       https://*.rts-tender.ru/*
-// @version     0.3.6
+// @version     0.3.7
 // ==/UserScript==
 
 (function () {
@@ -7380,7 +7380,7 @@ ${ND_SOURCES_HTML}
         } catch (e) {}
 
         // При запуске через @require метаданные Tampermonkey относятся к DEV.
-        const SCRIPT_VERSION = '0.3.6';
+        const SCRIPT_VERSION = '0.3.7';
         console.info(`Петрович v${SCRIPT_VERSION} успешно загружен.`);
     }
 
