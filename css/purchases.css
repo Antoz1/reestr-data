@@ -1,0 +1,338 @@
+/* === 05. ОПЗ === */
+#opz-opz-window .opz-window-content {
+    border: var(--opz-border-base);
+    border-radius: var(--opz-border-radius-1);
+    margin: 0 5px 5px 5px;
+    padding: 5px;
+}
+#opz-opz-window .opz-window-content:focus {
+    box-shadow: inset var(--opz-focus-shadow);
+}
+#opz-opz-window,
+#opz-push-window {
+    background: var(--opz-color-bg);
+}
+
+/* === 06. Отправка ОПЗ === */
+#opz-push-window .opz-window-content {
+    border: var(--opz-border-base);
+    border-radius: var(--opz-border-radius-1);
+    margin: 0 5px 5px 5px;
+}
+
+/* === 07. Протокол === */
+.opz-push-layout {
+    display: flex;
+    flex-direction: column;
+}
+.opz-push-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--opz-font-size-md);
+    table-layout: fixed;
+}
+.opz-push-table th,
+.opz-push-table td {
+    padding: 4px;
+    vertical-align: middle;
+    text-align: left;
+}
+.opz-push-table th {
+    font-weight: 500;
+    position: sticky;
+    top: 0;
+    font-size: var(--opz-font-size-sm);
+    z-index: 1;
+}
+.opz-push-table th.col-purchase,
+.opz-push-table td.col-purchase {
+    width: 55%;
+    word-break: break-word;
+}
+.opz-push-table th.col-cb,
+.opz-push-table td.col-cb {
+    width: 7.5%;
+    text-align: center;
+    align-content: center;
+}
+.opz-rj-options input[type="checkbox"],
+.opz-setting-row input[type="checkbox"],
+.opz-push-table input[type="checkbox"] {
+    border: 2px solid var(--opz-accent);
+    margin: 0;
+    border-radius: 10px;
+    box-shadow: inset 0 0 0 2px #1e8cc5;
+    width: 17px;
+    height: 17px;
+    cursor: pointer;
+}
+
+.opz-push-footer {
+    margin-top: 5px;
+}
+.opz-push-message {
+    padding: var(--opz-padding-compact);
+    margin: 5px 0 0 0;
+    border-radius: var(--opz-border-radius-2);
+    background: #eaf6fd;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.opz-push-section td {
+    background: var(--opz-bg-title);
+    font-weight: 500;
+    font-size: var(--opz-font-size-md);
+    padding: 2px 5px !important;
+    border-radius: var(--opz-border-radius-2);
+}
+.opz-push-badge {
+    display: inline-block;
+    padding: 1px 7px;
+    margin-left: 6px;
+    float: right;
+    border-radius: var(--opz-border-radius-2);
+    background: rgb(0 197 42 / 20%);
+    color: #067d00;
+    font-size: var(--opz-font-size-xs);
+    font-weight: 700;
+    font-family: inherit;
+    vertical-align: middle;
+}
+
+/* === 09. Калькулятор процентов === */
+.opz-percent-widget {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: 7px;
+    vertical-align: middle;
+    align-items: baseline;
+}
+.opz-percent-select {
+    padding: 6px !important;
+    border-radius: var(--opz-border-radius-2);
+    cursor: pointer;
+    background: none;
+}
+.opz-percent-eq {
+    font-weight: 700;
+    margin-top: 3px;
+}
+.opz-percent-result {
+    cursor: pointer;
+    background: #d4d3d3;
+    padding: 3px 8px;
+    border-radius: var(--opz-border-radius-2);
+}
+.opz-calc-badge {
+    float: right;
+    padding: 0 6px;
+    border-radius: var(--opz-border-radius-2);
+    background: rgba(0, 161, 244, 0.28);
+}
+
+/* === 10. Подсветка номеров извещений === */
+.opz-hl-prefix {
+    background: #4949494f;
+    padding: 1px 3px;
+    border-radius: var(--opz-border-radius-2);
+    text-decoration: none;
+}
+.opz-hl-year {
+    background: #ff8888;
+    padding: 1px 3px;
+    border-radius: var(--opz-border-radius-2);
+    text-decoration: none;
+}
+.opz-hl-seq {
+    background: #acdaf3;
+    padding: 1px 3px;
+    border-radius: var(--opz-border-radius-2);
+    text-decoration: none;
+}
+
+/* === 11. Калькулятор сроков === */
+#opz-calc-reset-days {
+    width: 100%;
+    box-sizing: inherit;
+}
+.opz-stage-name {
+    background: #eaf3ff;
+    border: 1px solid #7fb3e8;
+    border-radius: var(--opz-border-radius-2);
+    padding: 2px 6px;
+}
+.opz-calc-tag {
+    background: #acdaf3;
+    padding: 0 3px;
+    border-radius: var(--opz-border-radius-2);
+}
+
+#opz-calc-window {
+    width: 980px;
+    height: 795px;
+    min-width: 980px;
+    min-height: 795px;
+}
+#opz-calc-window .opz-window-content {
+    display: flex;
+    flex-direction: row;
+    padding: 5px;
+    overflow: hidden;
+    gap: 5px;
+}
+.opz-calc-left {
+    flex: 0 0 410px;
+    max-width: 410px;
+    overflow-y: auto;
+    padding: 7px;
+    border: var(--opz-border-base);
+    border-radius: var(--opz-border-radius-1);
+    scrollbar-width: thin;
+    box-sizing: border-box;
+    min-height: 0;
+}
+.opz-calc-right {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 7px;
+    border: var(--opz-border-base);
+    border-radius: var(--opz-border-radius-1);
+    scrollbar-width: thin;
+    box-sizing: border-box;
+    min-height: 0;
+}
+.opz-calc-date-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    background: var(--opz-bg-title);
+    border-radius: var(--opz-border-radius-2);
+    margin-bottom: 5px;
+}
+.opz-calc-date-row label {
+    font-weight: 600;
+    font-size: var(--opz-font-size-md);
+    white-space: nowrap;
+}
+.opz-calc-date-input {
+    flex: 1;
+    min-width: 90px;
+    padding: 1px;
+    border: 1px solid var(--opz-calc-border);
+    border-radius: var(--opz-border-radius-2);
+    text-align: center;
+    font-weight: 600;
+    font-size: var(--opz-font-size-lg);
+}
+#opz-calc-reset-date,
+#opz-calc-holidays-btn {
+    font-size: var(--opz-font-size-md);
+    font-family: inherit;
+    font-weight: 600;
+}
+.opz-calc-btn {
+    padding: 2px 5px 3px 5px;
+    min-width: 50px;
+    font-size: var(--opz-font-size-xl);
+    cursor: pointer;
+    white-space: nowrap;
+}
+.opz-calc-section-title {
+    font-weight: 700;
+    font-family: inherit;
+    font-size: var(--opz-font-size-lg);
+    margin: 5px 0 0 0;
+    padding: 3px 0;
+    background: var(--opz-bg-title);
+    border-radius: var(--opz-border-radius-2);
+    text-align: center;
+}
+.opz-calc-type {
+    margin-top: 3px;
+    padding: 3px;
+    border: 1px solid rgb(224 226 231);
+    border-radius: var(--opz-border-radius-2);
+}
+.opz-calc-type-title {
+    display: flex;
+    align-items: center;
+    padding: 0 5px;
+}
+.opz-calc-copy-type {
+    padding: 2px 5px 3px 5px;
+    cursor: pointer;
+    font-size: var(--opz-font-size-sm);
+    margin-left: auto;
+    flex-shrink: 0;
+    line-height: 1.2;
+    min-width: var(--opz-btn-min-width);
+}
+.opz-calc-stage {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-top: dashed 1px var(--opz-border-color);
+}
+.opz-calc-stage-label {
+    flex: 1;
+    text-align: end;
+}
+.opz-calc-stage-days {
+    width: 25px !important;
+    margin-left: 3px !important;
+    padding: 0 !important;
+    border: 1px solid var(--opz-calc-border) !important;
+    height: 20px;
+    border-radius: 5px !important;
+    font-size: var(--opz-font-size-lg) !important;
+    text-align: center;
+    flex-shrink: 0;
+    font-weight: 600 !important;
+}
+.opz-calc-stage-unit {
+    font-size: var(--opz-font-size-xs);
+    color: #555;
+    min-width: 26px;
+    flex-shrink: 0;
+}
+.opz-calc-stage-arrow {
+    font-size: 16px;
+}
+.opz-calc-stage-date {
+    font-weight: 600;
+    min-width: 65px;
+    font-size: var(--opz-font-size-lg);
+    color: var(--opz-font-color-secondary);
+    white-space: nowrap;
+}
+.opz-calc-group {
+    margin-bottom: 5px;
+    padding: 5px;
+    border: 1px solid #e1e3e8;
+    border-radius: var(--opz-border-radius-2);
+    border-left: 3px solid var(--opz-calc-border);
+}
+.opz-calc-group-date {
+    font-weight: 500;
+    background: var(--opz-bg-title);
+    border-radius: var(--opz-border-radius-2);
+    padding: var(--opz-padding-compact);
+}
+.opz-calc-group-row {
+    padding: 4px;
+    margin-top: 3px;
+    word-break: break-word;
+    border-radius: var(--opz-border-radius-2);
+    border: var(--opz-border-base);
+    line-height: 1.3;
+}
+.opz-calc-empty {
+    text-align: center;
+    color: #888;
+    padding: 20px;
+    font-size: var(--opz-font-size-md);
+}

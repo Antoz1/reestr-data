@@ -1,0 +1,481 @@
+/* === 01. Общие переменные === */
+
+:root {
+    --opz-shadow-color: #4b4b4b;
+    --opz-border-color: #e0e2e7;
+    --opz-warning: #b26a00;
+    --opz-success: #4caf50;
+    --opz-accent: #00a1f4;
+    --opz-color-bg: #fff;
+    --opz-bg-title: #eff0f2;
+    --opz-petrovich-btn-bg: #0077ff;
+    --opz-border-radius-1: 10px;
+    --opz-border-radius-2: 5px;
+    --opz-border-base: solid 1px var(--opz-border-color);
+    --opz-font-color-main: #000;
+    --opz-font-color-hint: #9aa0a6;
+    --opz-font-color-btn: #fff;
+
+    /* Цвета текста и состояний */
+    --opz-font-color-secondary: #343846;
+    --opz-font-color-link: #0077b6;
+    --opz-font-color-success: #0f7b4d;
+    --opz-danger: #e21e32;
+    --opz-calc-border: #7fb3e8;
+    --opz-control-border: #0aa5f4;
+
+    /* Размеры и отступы */
+    --opz-font-size-xs: 10px;
+    --opz-font-size-sm: 11px;
+    --opz-font-size-md: 12px;
+    --opz-font-size-lg: 13px;
+    --opz-font-size-xl: 14px;
+    --opz-btn-min-width: 10px;
+    --opz-padding-compact: 4px 8px;
+
+    /* Состояния кнопок и полей */
+    --opz-btn-hover-filter: brightness(0.9);
+    --opz-focus-shadow: 0 0 0 2px rgb(204 228 255);
+
+    /* Полосы прокрутки */
+    --opz-scroll-thumb: #686868;
+    --opz-scroll-track: #e8e8e8;
+    --opz-hc-chips-track: #ececec;
+    --opz-cn-scroll-track: #e2e6e9;
+    --opz-grbs-scroll-track: #dfe4e8;
+}
+
+/* Общие классы элементов. Особенности отдельных окон заданы ниже. */
+.opz-field-btn, .opz-action-btn, .opz-window-copy, .opz-copy-value-btn,
+.opz-proto-btn, .opz-checko-badge, .opz-nd-checko, .opz-calc-btn,
+.opz-calc-copy-type, .opz-hc-clear, .opz-grbs-copy, .opz-cn-link,
+.opz-cn-kind button, .opz-cn-undo, .opz-cn-edit-save, .opz-cn-edit-cancel, .opz-cn-mini,
+.opz-rj-expand, .opz-rj-reset, .opz-rj-more {
+    box-sizing: border-box;
+    border: 1px solid #7fb3e8;
+    border-radius: var(--opz-border-radius-2);
+    background: var(--opz-action-bg, #eaf3ff);
+    color: #0b3d5c !important;
+    font-family: inherit;
+    font-weight: 600;
+}
+:where(.opz-field-btn, .opz-action-btn, .opz-window-copy, .opz-copy-value-btn,
+.opz-proto-btn, .opz-checko-badge, .opz-nd-checko, .opz-calc-btn,
+.opz-calc-copy-type, .opz-hc-clear, .opz-grbs-copy, .opz-cn-link,
+.opz-cn-kind button, .opz-cn-undo, .opz-cn-edit-save, .opz-cn-edit-cancel, .opz-cn-mini,
+.opz-rj-expand, .opz-rj-reset, .opz-rj-more):hover:not(:disabled, .copied, .copy-fail) {
+    background: var(--opz-action-hover, #d9eaff);
+}
+.opz-field-btn {
+    flex: 0 0 auto;
+    width: 30px;
+    height: 30px;
+    min-width: var(--opz-btn-min-width);
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0 5px 5px 0;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+.opz-action-btn {
+    font-size: var(--opz-font-size-md);
+    min-width: var(--opz-btn-min-width);
+    cursor: pointer;
+}
+.opz-field-input {
+    flex: 1;
+    height: 30px;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 6px;
+    border: 1px solid #7fb3e8;
+    margin: 0 -1px 0 0;
+    border-radius: 5px 0 0 5px;
+    background: var(--opz-bg-title);
+    font-family: inherit;
+    font-size: var(--opz-font-size-md);
+    line-height: 1.4;
+    overflow: hidden;
+}
+.opz-section-title {
+    font-weight: 700;
+    margin-bottom: 3px;
+}
+.opz-card {
+    border: var(--opz-border-base);
+    border-radius: var(--opz-border-radius-2);
+}
+
+/* === 02. Панель и настройки === */
+#opz-panel {
+    position: fixed;
+    top: 5px;
+    right: 0;
+    width: 220px;
+    z-index: 2147483645;
+    display: flex;
+    flex-direction: column;
+    font:
+        13px/1.4 -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        Arial,
+        sans-serif;
+    pointer-events: none;
+    transition: transform 0.3s ease;
+}
+#opz-panel > * {
+    pointer-events: auto;
+}
+#opz-panel.opz-panel-auto-hide {
+    transform: translateX(calc(100% - 155px));
+}
+
+#opz-panel-menu {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 5px;
+    border-style: solid;
+    border-color: var(--opz-border-color);
+    border-top-width: 1px;
+    border-left-width: 1px;
+    border-bottom-width: 0;
+    border-right-width: 0;
+    border-radius: 10px 0 0 0;
+    background: var(--opz-bg-title);
+    align-items: center;
+    align-content: flex-start;
+    justify-content: center;
+}
+
+.opz-menu-btn {
+    padding: 0;
+    min-width: 20px;
+    border: 1px solid rgb(224 226 231);
+    border-radius: var(--opz-border-radius-2);
+    background: var(--opz-color-bg);
+    cursor: pointer;
+    white-space: nowrap;
+    margin: 0;
+}
+.opz-menu-btn svg {
+    height: 26px;
+    width: auto;
+}
+.opz-calc-btn svg,
+.opz-grbs-actions svg,
+.opz-grbs-copy svg,
+.opz-window-copy svg,
+.opz-nd-refresh svg {
+    width: auto;
+    height: 16px;
+    vertical-align: bottom;
+}
+.opz-cn-card-actions svg,
+.opz-field-btn svg,
+.opz-copy-value-btn svg,
+.opz-checko-badge svg,
+.opz-nd-inn .opz-copy-value-btn svg,
+.opz-nd-checko svg,
+.opz-nd-badge svg,
+.opz-proto-btn svg {
+    width: auto;
+    height: 18px;
+    vertical-align: bottom;
+}
+.opz-menu-btn:disabled,
+.opz-nd-refresh:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+#opz-panel-settings-popup {
+    position: absolute;
+    top: 0px;
+    right: 223px;
+    width: max-content;
+    border-radius: 10px;
+    background: var(--opz-color-bg);
+    border: var(--opz-border-base);
+    display: none;
+    z-index: 2;
+}
+#opz-panel-settings-popup.open {
+    display: block;
+}
+.opz-setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border: var(--opz-border-base);
+    margin: 5px;
+    border-radius: var(--opz-border-radius-2);
+    padding: 5px;
+    font-size: var(--opz-font-size-md);
+}
+.opz-setting-row label {
+    flex: 1;
+}
+#opz-settings-reset {
+    width: calc(100% - 10px);
+    margin: 0 5px 5px;
+    padding: 2px;
+}
+#opz-fontsize-val {
+    border-radius: var(--opz-border-radius-2);
+    background: #eaf6fd;
+    padding: 1px 4px;
+}
+
+/* === 03. Сводка закупок === */
+.opz-info-row a.opz-rm-link {
+    background: #c10a1a;
+    font-size: var(--opz-font-size-md);
+}
+
+#opz-panel-info {
+    max-height: calc(100vh - 220px);
+    overflow-y: auto;
+    padding: 2px 5px;
+    border-style: solid;
+    border-color: var(--opz-border-color);
+    border-top-width: 0;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+    border-right-width: 0;
+    border-radius: 0 0 0 10px;
+    background: var(--opz-color-bg);
+}
+.opz-info-updated {
+    right: 5px;
+    position: absolute;
+    font-size: var(--opz-font-size-xs);
+    cursor: default;
+}
+.opz-info-section {
+    margin-bottom: 5px;
+}
+.opz-info-section:last-child {
+    margin-bottom: 0;
+}
+.opz-info-section-title {
+    cursor: default;
+}
+.opz-info-row {
+    font-size: var(--opz-font-size-md);
+    margin-bottom: 5px;
+    word-wrap: break-word;
+    word-break: break-word;
+}
+.opz-info-row a {
+    color: var(--opz-font-color-btn);
+    background: var(--opz-accent);
+    padding: 1px 3px 2px 3px;
+    border-radius: 4px;
+    text-decoration: none;
+}
+.opz-info-row b {
+    color: var(--opz-font-color-btn);
+}
+.opz-remaining {
+    font-weight: 600;
+    font-size: var(--opz-font-size-sm);
+    cursor: default;
+}
+.opz-remaining.urgent {
+    color: #ff0000;
+    cursor: default;
+}
+.opz-remaining.normal {
+    color: var(--opz-success);
+}
+.opz-info-empty {
+    font-size: var(--opz-font-size-sm);
+    text-align: center;
+    align-content: center;
+}
+.opz-marker {
+    display: inline-block;
+    padding: 2px;
+    border-radius: 4px;
+    font-size: var(--opz-font-size-sm);
+}
+.opz-marker-sign {
+    background: #ffd83a;
+    cursor: default;
+    border: 1px solid #bfa129;
+}
+.opz-marker-pub {
+    background: var(--opz-success);
+    cursor: default;
+}
+
+/* === 04. Окна и общие состояния кнопок === */
+.opz-message {
+    padding: 20px;
+}
+.opz-warning,
+.opz-hc-status.warn,
+.opz-cn-status.warn {
+    color: var(--opz-warning);
+}
+.opz-error {
+    color: red;
+}
+
+.opz-window {
+    position: fixed;
+    right: 300px;
+    left: auto;
+    top: 130px;
+    width: 420px;
+    height: auto;
+    min-width: 420px;
+    min-height: 110px;
+    z-index: 2147483646;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    resize: both;
+    border-radius: 15px;
+    border: var(--opz-border-base);
+    background: var(--opz-color-bg);
+    font-size: var(--opz-font-size-md);
+    font-family: system-ui;
+    line-height: 1.45;
+}
+.opz-window.open {
+    display: flex;
+}
+
+.opz-window-header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 2px 10px;
+    cursor: move;
+}
+.opz-window-title {
+    font-weight: 500;
+    font-size: var(--opz-font-size-xl);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.opz-window-close {
+    min-width: 5px;
+    margin: 2px 0;
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    border: 0;
+    border-radius: 25px;
+    padding: 0;
+    cursor: pointer;
+    background: 0;
+}
+.opz-window-close:hover {
+    background-color: #ebecf0;
+}
+
+.opz-window-content {
+    flex: 1 1 auto;
+    overflow: auto;
+    overflow-x: hidden;
+    outline: none;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    padding: 0 5px 5px 5px;
+}
+.opz-window-content--push {
+    padding: 0 7px 7px 7px;
+}
+
+.opz-window-footer {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 7px 7px 7px;
+}
+.opz-window-footer[hidden] {
+    display: none;
+}
+.opz-window-copy {
+    min-width: var(--opz-btn-min-width);
+    padding: 4px;
+    width: 100%;
+    display: inline-flex;
+    justify-content: center;
+    font-size: var(--opz-font-size-md);
+    cursor: pointer;
+    transition:
+        transform 0.12s,
+        background 0.12s;
+}
+
+.opz-hc-clear:disabled,
+.opz-window-copy:disabled,
+.opz-menu-btn.opz-menu-btn--active:disabled {
+    opacity: 0.5;
+    cursor: default;
+    transform: none;
+    background: #9aa0a6;
+    box-shadow: none;
+}
+
+.opz-calc-copy-type.copied,
+.opz-window-copy.copied,
+.opz-grbs-copy.copied,
+.opz-percent-result.opz-copied,
+.opz-copy-value-btn.copied {
+    background: var(--opz-success);
+}
+
+.opz-hc-undo:hover,
+.opz-menu-btn:hover,
+.opz-info-row a:hover,
+.opz-percent-result:hover,
+.opz-rj-mode button:hover {
+    filter: var(--opz-btn-hover-filter);
+}
+
+.opz-calc-btn:active,
+.opz-field-btn:active,
+.opz-registry-btn:active,
+.opz-grbs-refresh:active,
+.opz-grbs-holidays:active,
+.opz-window-copy:active,
+.opz-window-close:active,
+.opz-menu-btn:active,
+.opz-cn-link:active,
+.opz-grbs-copy:active,
+.opz-rj-main button:active,
+.opz-calc-copy-type:active,
+.opz-cn-kind button:active,
+.opz-copy-value-btn:active,
+.opz-checko-badge:active,
+.opz-cn-mini:active,
+.opz-cn-edit-cancel:active,
+.opz-nd-refresh:active {
+    box-shadow: inset 0px 0px 6px -2px var(--opz-shadow-color);
+}
+
+.opz-registry-btn:hover,
+a.opz-registry-btn:active,
+a.opz-registry-btn:hover,
+a.opz-registry-btn:focus {
+    filter: var(--opz-btn-hover-filter);
+    color: black;
+    text-decoration: none;
+}

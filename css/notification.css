@@ -1,0 +1,20 @@
+p-carousel.p-element {
+    top: 8px;
+    overflow: hidden;
+    margin: 0 25% 0 10%;
+    display: block;
+    position: absolute;
+    z-index: 9998;
+}
+.p-carousel-container, .p-component, .p-component * {
+    line-height: 15px;
+}
+.p-carousel-indicators {
+    display: none;
+}
+.notification__content {
+    min-height: 45px !important;
+}
+.notification {
+    padding: 8px !important;
+}
