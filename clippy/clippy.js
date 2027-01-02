@@ -1,75 +1,6 @@
 var PetrovichClippy = (() => {
     'use strict';
 
-    const CSS = `
-/* === 08. Скрепыш === */
-#opz-scribe {
-    position: fixed;
-    right: 250px;
-    left: auto;
-    top: 10px;
-    width: 50px;
-    height: 50px;
-    z-index: 2147483645;
-    opacity: 0;
-    cursor: pointer;
-    pointer-events: none;
-}
-#opz-scribe.visible {
-    transition: opacity 0.8s ease;
-    opacity: 1;
-    pointer-events: auto;
-}
-#opz-scribe img {
-    width: 90px;
-    height: 90px;
-    object-fit: contain;
-    display: block;
-}
-
-#opz-scribe-bubble {
-    position: absolute;
-    right: 40px;
-    left: auto;
-    top: 15px;
-    min-width: 240px;
-    max-width: 280px;
-    padding: 8px;
-    border-radius: 15px;
-    background: var(--opz-color-bg);
-    border: solid 2px #bcbec0;
-    color: var(--opz-font-color-main);
-    font:
-        12px/1.1 -apple-system,
-        BlinkMacSystemFont,
-        "Segoe UI",
-        Roboto,
-        Arial,
-        sans-serif;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-    pointer-events: none;
-    word-wrap: break-word;
-}
-#opz-scribe-bubble::after {
-    content: "";
-    position: absolute;
-    right: -8px;
-    top: 24%;
-    left: auto;
-    bottom: 15px;
-    width: 0;
-    height: 0;
-    border-top: 8px solid transparent;
-    border-bottom: 8px solid transparent;
-    border-left: 8px solid rgb(188 190 192);
-    border-right: 0;
-}
-#opz-scribe-bubble.visible {
-    opacity: 1;
-}
-`;
-
     // ============ СКРЕПЫШ ============
     const SCRIBE = {
         assetBase: 'https://raw.githubusercontent.com/Antoz1/reestr-data/main/clippy/',
@@ -109,9 +40,70 @@ var PetrovichClippy = (() => {
         document.documentElement.appendChild(scribeEl);
         scribeImg = scribeEl.querySelector('#opz-scribe-img');
 
-        scribeEl.addEventListener('click', onScribeClick);
+        scribeImg.draggable = false;
+        initScribePosition();
         scribeEl.addEventListener('mouseenter', onHover);
         scribeEl.addEventListener('mouseleave', leaveHover);
+    }
+
+    function initScribePosition() {
+        const key = 'opz_clippy_position_v1';
+        let position, drag, moved = false;
+        try {
+            const saved = JSON.parse(GM_getValue(key, 'null'));
+            if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y)) position = saved;
+        } catch { /* Без GM используем исходное положение. */ }
+
+        function place() {
+            const width = document.documentElement.clientWidth;
+            const height = document.documentElement.clientHeight;
+            const size = scribeEl.offsetWidth;
+            const margin = 10;
+            const x = Math.max(0, Math.min(position?.x ?? width - size - margin, width - size));
+            const y = Math.max(0, Math.min(position?.y ?? height - size - margin, height - size));
+            scribeEl.style.left = x + 'px';
+            scribeEl.style.top = y + 'px';
+            const right = x + size / 2 < width / 2;
+            scribeEl.classList.toggle('bubble-right', right);
+            const space = right ? width - x - size : x;
+            scribeBubble.style.maxWidth = Math.max(20, Math.min(300, space)) + 'px';
+            alignBubble();
+        }
+
+        scribeEl.addEventListener('pointerdown', e => {
+            if (e.button !== 0 || !e.isPrimary) return;
+            moved = false;
+            drag = { id: e.pointerId, x: e.clientX, y: e.clientY,
+                left: scribeEl.offsetLeft, top: scribeEl.offsetTop };
+            scribeEl.setPointerCapture(e.pointerId);
+        });
+        scribeEl.addEventListener('pointermove', e => {
+            if (!drag || drag.id !== e.pointerId) return;
+            const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+            if (!moved && dx * dx + dy * dy < 25) return;
+            if (!moved) leaveHover();
+            moved = true;
+            position = { x: drag.left + dx, y: drag.top + dy };
+            place();
+        });
+        scribeEl.addEventListener('lostpointercapture', e => {
+            if (!drag || drag.id !== e.pointerId) return;
+            drag = null;
+            if (!moved) return;
+            position = { x: scribeEl.offsetLeft, y: scribeEl.offsetTop };
+            try { GM_setValue(key, JSON.stringify(position)); }
+            catch { /* Положение сохранится до перезагрузки. */ }
+        });
+        scribeEl.addEventListener('click', () => {
+            if (!moved) onScribeClick();
+        });
+        window.addEventListener('resize', place, { signal: listeners.signal });
+        place();
+    }
+
+    function alignBubble() {
+        const room = document.documentElement.clientHeight - scribeEl.offsetTop;
+        scribeBubble.style.top = Math.min(15, room - scribeBubble.offsetHeight) + 'px';
     }
 
     // Каждая группа проходит собственный цикл. Храним значения, а не позиции в JSON.
@@ -302,6 +294,7 @@ var PetrovichClippy = (() => {
         hover.pending = null;
         hover.done.add(group);
         scribeBubble.textContent = nextPhrase('hover_' + group, hoverPhrases[group]);
+        alignBubble();
         scribeBubble.classList.add('visible');
         scribeTimers.hoverEnd = setTimeout(() => {
             scribeTimers.hoverEnd = null;
@@ -405,6 +398,7 @@ var PetrovichClippy = (() => {
             }
             if (index === 0 && mode === 'egg' && eggChoice) remember(eggChoice);
             scribeBubble.textContent = line;
+            alignBubble();
             scribeBubble.classList.add('visible');
             const duration = currentEgg === 'wrong' ? 2500 : Math.min(15000, Math.max(5000, 2000 + line.length * 80));
             scribeTimers.tipHide = setTimeout(() => {
@@ -586,6 +580,7 @@ var PetrovichClippy = (() => {
         }
         if (ans) {
             scribeBubble.textContent = ans;
+            alignBubble();
             scribeBubble.classList.add('visible');
             scribeTimers.answer = setTimeout(() => {
                 scribeBubble.classList.remove('visible');
@@ -646,7 +641,7 @@ var PetrovichClippy = (() => {
     function syncSchedule() {
         clearTimeout(scribeTimers.show);
         scribeTimers.show = null;
-        if (scribeLoading || scribeEl.classList.contains('visible') || !canShow()) return;
+        if (!scribeEl || scribeLoading || scribeEl.classList.contains('visible') || !canShow()) return;
         const due = readDeadline() || planNext();
         const wait = Math.max(due, quietUntil) - Date.now();
         if (wait <= 0) return showScribe(false, due);
@@ -674,13 +669,16 @@ var PetrovichClippy = (() => {
     }
 
     function initSchedule() {
+        const { signal } = listeners;
+        lastActivity = Date.now();
+        quietUntil = lastActivity + 5000;
         for (const type of ['pointermove', 'pointerdown', 'wheel', 'keydown', 'input', 'compositionupdate']) {
-            document.addEventListener(type, onActivity, { passive: true, capture: true });
+            document.addEventListener(type, onActivity, { passive: true, capture: true, signal });
         }
-        document.addEventListener('visibilitychange', onVisibility);
-        window.addEventListener('pagehide', onVisibility);
-        window.addEventListener('pageshow', onActivity);
-        window.addEventListener('focus', onActivity);
+        document.addEventListener('visibilitychange', onVisibility, { signal });
+        window.addEventListener('pagehide', onVisibility, { signal });
+        window.addEventListener('pageshow', onActivity, { signal });
+        window.addEventListener('focus', onActivity, { signal });
         syncSchedule();
     }
 
@@ -731,7 +729,9 @@ var PetrovichClippy = (() => {
     function loadPhrases() {
         // DEV читает локальный JSON и не меняет кеш рабочей версии.
         if (typeof GM_getResourceText === 'function') {
-            const local = GM_getResourceText('clippyPhrases');
+            let local;
+            try { local = GM_getResourceText('clippyPhrases'); }
+            catch { /* В стабильной версии зарегистрированы только ресурсы CSS. */ }
             if (local) {
                 if (!usePhrases(JSON.parse(local))) throw Error('Invalid local phrases.json');
                 return;
@@ -759,9 +759,26 @@ var PetrovichClippy = (() => {
         });
     }
 
-    function init({ injectStyles, pageWin }) {
+    let listeners;
+
+    function stop(pageWin) {
+        if (!scribeEl) return;
+        visibilityId++;
+        listeners.abort();
+        clearTimeout(frameTimer);
+        clearScribeTimers();
+        releaseImage();
+        scribeEl.remove();
+        scribeEl = scribeBubble = scribeImg = null;
+        currentVisit = currentMood = currentEgg = hover = lastEvent = null;
+        scribePlaying = scribeLeaving = false;
+        delete pageWin.__opzScribeTest;
+        delete window.__opzScribeTest;
+    }
+
+    function init({ pageWin }) {
         if (scribeEl) return;
-        injectStyles('opz-clippy-css', CSS);
+        listeners = new AbortController();
         createScribe();
         try { loadPhrases(); } catch (error) {
             console.warn('[Скрепыш] Ошибка загрузки реплик', error);
@@ -813,5 +830,5 @@ var PetrovichClippy = (() => {
         pageWin.__opzScribeTest = window.__opzScribeTest;
     }
 
-    return { init, notify };
+    return { init, stop, notify };
 })();
