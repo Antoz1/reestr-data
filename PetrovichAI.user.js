@@ -8,8 +8,20 @@
 // @author      antoz
 // @homepage    https://antoz.ru/
 // @require     https://raw.githubusercontent.com/Antoz1/reestr-data/863baeea2f473e55a59a94622d4e136c3d00bba3/clippy/clippy.js#sha256=0be326613b4e105f86d70bafdcd36d8617fedae4647e0a55a09badbfb10fc694
+// @resource     opzMainCss https://raw.githubusercontent.com/Antoz1/reestr-data/main/css/main.css
+// @resource     opzPurchasesCss https://raw.githubusercontent.com/Antoz1/reestr-data/main/css/purchases.css
+// @resource     opzCalendarCss https://raw.githubusercontent.com/Antoz1/reestr-data/main/css/calendar.css
+// @resource     opzControlsCss https://raw.githubusercontent.com/Antoz1/reestr-data/main/css/controls.css
+// @resource     opzComplaintsCss https://raw.githubusercontent.com/Antoz1/reestr-data/main/css/complaints.css
+// @resource     opzGrbsCss https://raw.githubusercontent.com/Antoz1/reestr-data/main/css/grbs.css
+// @resource     opzRegistriesCss https://raw.githubusercontent.com/Antoz1/reestr-data/main/css/registries.css
+// @resource     opzUpgradeCss https://raw.githubusercontent.com/Antoz1/reestr-data/main/css/upgrade.css
+// @resource     opzNotificationCss https://raw.githubusercontent.com/Antoz1/reestr-data/main/css/notification.css
+// @resource     opzClippyCss https://raw.githubusercontent.com/Antoz1/reestr-data/main/css/clippy.css
+// @grant       GM_getResourceText
 // @grant       GM_setValue
 // @grant       GM_getValue
+// @grant       GM_addValueChangeListener
 // @grant       unsafeWindow
 // @grant       GM_xmlhttpRequest
 // @connect     xmlcalendar.ru
@@ -21,7 +33,7 @@
 // @connect     self
 // @run-at      document-idle
 // @match       https://*.rts-tender.ru/*
-// @version     0.3.7
+// @version     0.3.8
 // ==/UserScript==
 
 (function () {
@@ -40,7 +52,7 @@
      * Жалобы и уведомления               cnSubmit, cnBind
      * ГРБС и проверка участников         grbsWeekdayDate, checkoLinkHtml, initNdRegistry
      * Запуск и навигация                 init, bindPageEvents, refreshPage
-     * Общие стили                        MAIN_CSS
+     * Общие стили                        css/main.css
      */
 
     // ============ ОКНО СТРАНИЦЫ ============
@@ -181,7 +193,6 @@
     // ============ РЕЕСТРЫ ============
     // Универсально: добавляйте/удаляйте записи в массиве ниже.
     const REGISTRIES = [
-        { name: 'Недост.св.', url: 'https://fas.gov.ru/pages/reestr_kompanij_nedostoverno' },
         { name: 'Росгвардия', url: 'https://rosguard.gov.ru/ru/page/index/proverka-otkrytyx-dannyx-licenzij' },
         { name: 'НОПРИЗ', url: 'https://reestr.nopriz.ru/' },
         { name: 'НОСТРОЙ', url: 'https://reestr.nostroy.ru/' },
@@ -410,8 +421,10 @@
     // ---- сокращения объекта закупки ----
     const WORK_ABBR = {
         'строительству': 'СМР',
+        'строительства': 'СМР',
         'реконструкции': 'РЕК',
         'капитальному ремонту': 'КАП',
+        'капитального ремонта': 'КАП',
         'замене и модернизации': 'Замена и модернизация',
         'замене': 'Замена',
         'модернизации': 'Модернизация',
@@ -445,7 +458,12 @@
                                         pr: 115
                                     },
                                     {
-                                        p: String.raw`Выполнение\s+работ(\s+и\s+оказание\s+услуг)?(,\s+связанных)?\s+с(\s+одновременн\w+)?(\s+выполнением\s+инженерных\s+изысканий,)?(\s+подготовкой\s+проектной\s+документации|\s+разработкой\s+проектной\s+и\s+рабочей документации),(\s+выполнением\s+строительно-монтажных\s+работ|\s+выполнением\s+работ)(,)?\s+по\s+(капитальному\s+ремонту|строительству|реконструкции)(,)?`,
+                                        p: String.raw`Выполнение\s+работ(\s+и\s+оказание\s+услуг)?(,\s+связанных)?\s+с(\s+одновременн\w+)?(\s+выполнением\s+инженерных\s+изысканий,)?(\s+подготовкой\s+проектной\s+документации|\s+разработкой\s+проектной\s+и\s+рабочей документации)(\s+и\s+|\s*,\s*)(выполнением\s+строительно-монтажных\s+работ|выполнением\s+работ)(,)?\s+по\s+(капитальному\s+ремонту|строительству|реконструкции)(,)?`,
+                                        r: (m) => 'ПИР+' + getWorkAbbr(m[9]),
+                                        pr: 115
+                                    },
+                                    {
+                                        p: String.raw`Выполнение\s+работ(\s+и\s+оказание\s+услуг)?(,\s+связанных)?\s+с(\s+одновременн\w+)?(\s+выполнением\s+инженерных\s+изысканий,)?(\s+подготовкой\s+проектной\s+документации|\s+разработкой\s+проектной\s+и\s+рабочей документации),(\s+выполнением\s+строительно-монтажных\s+работ|\s+выполнением\s+работ)(,)?\s+по\s+завершению\s+(капитального\s+ремонта|строительства|реконструкции)(,)?`,
                                         r: (m) => 'ПИР+' + getWorkAbbr(m[8]),
                                         pr: 115
                                     },
@@ -465,6 +483,11 @@
                                         pr: 115
                                     },
                                     {
+                                        p: String.raw`Оказание\s+услуг\s+\(выполнение\s+работ\)(\s+одновременн\w+)?\s+по\s+(подготовке|разработке)\s+проектной\s+документации((\s+и\s+|\s*,\s*)выполнению\s+инженерных\s+изысканий)?(\s+и\s+|\s*,\s*)(завершением|выполнени\w+)\s+работ\s+по\s+(капитальному\s+ремонту|строительству|реконструкции)`,
+                                        r: (m) => 'ПИР+' + getWorkAbbr(m[7]),
+                                        pr: 115
+                                    },
+                                    {
                                         p: String.raw`Выполнение\s+работ\s+по\s+(капитальному\s+ремонту|строительству|реконструкции)(\s+объекта\s+капитального\s+строительства|\s+местных\s+трубопроводов\s+воды\s+или\s+сточных\s+вод|\s+местных\s+трубопроводов\s+горячей\s+воды)?(,\s+связанных)?\s+с\s+одновременным\s+выполнением\s+инженерных\s+изысканий,\s+подготовкой\s+проектной\s+документации,\s+разработкой\s+рабочей\s+документации(,)?`,
                                         r: (m) => 'ПИР+' + getWorkAbbr(m[1]),
                                         pr: 115
@@ -475,7 +498,7 @@
                                         pr: 115
                                     },
                                     {
-                                        p: String.raw`Выполнение\s+работ\s+по\s+(капитальному\s+ремонту|строительству|реконструкции)(\s+и\s+оказание\s+услуг)?\s*,\s*связанных\s+с(\s+одновременн\w+)?\s+выполнением\s+инженерных\s+изысканий\s*,\s*((\s+работ\s+по)?\s+подготовк\w+\s+проектной\s+документации)?(\s+и\s+|\s*,\s*)\s+разработкой\s+рабочей\s+документации(\s+\(путем\s+внесения\s+изменений\))?`,
+                                        p: String.raw`Выполнение\s+работ\s+по\s+(капитальному\s+ремонту|строительству|реконструкции)(\s+и\s+оказание\s+услуг)?\s*,\s*связанных\s+с(\s+одновременн\w+)?\s+выполнением\s+инженерных\s+изысканий\s*,\s*(?:(?:работ\s+по\s+)?подготовк\w+\s+проектной\s+документации(?:(?:\s+и\s+|\s*,\s*)разработкой\s+рабочей\s+документации)?|разработкой\s+рабочей\s+документации)(\s+\(путем\s+внесения\s+изменений\))?`,
                                         r: (m) => 'ПИР+' + getWorkAbbr(m[1]),
                                         pr: 115
                                     },
@@ -487,6 +510,11 @@
                                     {
                                         p: String.raw`(Выполнени\w+|Завершени\w+)\s+работ\s+по\s+(капитальному\s+ремонту|строительству|реконструкции)`,
                                         r: (m) => getWorkAbbr(m[2]),
+                                        pr: 115
+                                    },
+                                    {
+                                        p: String.raw`(Выполнени\w+|Завершени\w+)\s+проектных(\s*,\s*|\s+и\s+)изыскательских(\s+работ)?(\s*,\s*|\s+и\s+)работ\s+по\s+(капитальному\s+ремонту|строительству|реконструкции)`,
+                                        r: (m) => 'ПИР+' + getWorkAbbr(m[5]),
                                         pr: 115
                                     },
                                     {
@@ -505,7 +533,7 @@
                                         pr: 110
                                     },
                                     {
-                                        p: String.raw`Выполнение\s+строительно-монтажных\s+работ|Выполнение\s+работ\s+по\s+завершению\s+строительства`,
+                                        p: String.raw`Выполнение\s+строительно\s*[-‐‑–—]\s*монтажных\s+работ|Выполнение\s+работ\s+по\s+завершению\s+строительства`,
                                         r: 'СМР',
                                         pr: 110
                                     },
@@ -560,13 +588,18 @@
                                         pr: 90
                                     },
                                     {
-                                        p: String.raw`\b(?:детск\w+\s+сад\w*)\b`,
+                                        p: String.raw`\bдетск\w+\s+сад\w*(?:\s+комбинированного\s+вида)?\b`,
                                         r: 'ДС',
                                         pr: 90
                                     },
                                     {
                                         p: String.raw`\b(?:государственн\w+\s+бюджетн\w+\s+учрежден\w+\s+здравоохранения)\b`,
                                         r: 'ГБУЗ',
+                                        pr: 90
+                                    },
+                                    {
+                                        p: String.raw`\b(?:дошкольн\w+\s+образ\w+\s+учрежден\w)\b`,
+                                        r: 'ДОУ',
                                         pr: 90
                                     },
                                     {
@@ -775,6 +808,11 @@
                                         pr: 20
                                     },
                                     {
+                                        p: String.raw`в\s+сфере\s+здравоохранения`,
+                                        r: '',
+                                        pr: 20
+                                    },
+                                    {
                                         p: String.raw`\b(?:(по|линейного)?\s+объект\w+)\b`,
                                         r: '',
                                         pr: 20
@@ -840,6 +878,11 @@
                                         pr: 20
                                     },
                                     {
+                                        p: String.raw`реализующих\s+образовательные\s+программы\s+дошкольного\s+образования\s+и\s+присмотра\s+и\s+ухода\s+за\s+детьми`,
+                                        r: '',
+                                        pr: 20
+                                    },
+                                    {
                                         p: String.raw`(,\s*)?для\s+органов\s+государственной\s+власти`,
                                         r: '',
                                         pr: 20
@@ -856,6 +899,11 @@
                                     },
                                     {
                                         p: String.raw`(,\s*)?(расположенн\w+)?\s+по\s+адресу`,
+                                        r: '',
+                                        pr: 20
+                                    },
+                                    {
+                                        p: String.raw`учрежд\w+\s+медиц\w+\s+орган\w+\s+государств\w+\s+сист\w+\s+здравоохран\w+`,
                                         r: '',
                                         pr: 20
                                     },
@@ -1054,7 +1102,7 @@
             r: 'УГЖКХ',
             pr: 10
         },
-        instRule('УПРАВЛЕНИЕ МАТЕРИАЛЬНО-ТЕХНИЧЕСКОГО, ТРАНСПОРТНОГО И САНАТОРНОГО ОБЕСПЕЧЕНИЯ', 'УМТСО', 10),
+        instRule('УПРАВЛЕНИЕ МАТЕРИАЛЬНО-ТЕХНИЧЕСКОГО, ТРАНСПОРТНОГО И САНАТОРНОГО ОБЕСПЕЧЕНИЯ', 'МТСО', 10),
         instRule('УПРАВЛЕНИЕ ТЕХНИЧЕСКОГО НАДЗОРА КАПИТАЛЬНОГО РЕМОНТА', 'УТНКР', 10),
         instRule('КОМИТЕТ ПО БЛАГОУСТРОЙСТВУ И ДОРОЖНОМУ ХОЗЯЙСТВУ', 'КБиДХ', 10),
         {
@@ -1082,18 +1130,29 @@
         instRule('ДЕТСКАЯ ШКОЛА ИСКУССТВ', 'ДШИ', 10),
         instRule('МОСАВТОДОР', 'МАД', 10),
         instRule('УПРАВЛЕНИЕ ЭКОЛОГИИ, ОРГАНИЗАЦИИ СБОРА И УТИЛИЗАЦИИ ОТХОДОВ', 'УЭОСиУО', 10),
+        instRule('УПРАВЛЕНИЕ ДОРОЖНОГО ХОЗЯЙСТВА И БЛАГОУСТРОЙСТВА', 'УДХиБ', 10),
         {
-            p: String.raw`\b (?:МОСКОВСК\w+\s+ОБЛАСТ\w+|МО)\b`,
-            r: '',
-            pr: 1
+            p: String.raw`\b(?:М.О.)\b`,
+            r: 'мо',
+            pr: 2
         },
         {
-            p: String.raw`\b (?:М.О.)\b`,
-            r: 'м.о.',
-            pr: 1
+            p: String.raw`\b(?:Г\.\s*О\.(?!\w)|ГО\b)`,
+            r: 'го',
+            pr: 2
+        },
+        {
+            p: String.raw`\b(?:(городск\w+|муниципальн\w+)\s+округ\w*)\b`,
+            r: 'го',
+            pr: 2
         },
         {
             p: String.raw`\b(?:муниципальн\w+\s+образован\w+)\b`,
+            r: '',
+            pr: 2
+        },
+        {
+            p: String.raw`\b(?:МОСКОВСК\w+\s+ОБЛАСТ\w+|МО)\b`,
             r: '',
             pr: 1
         },
@@ -1116,11 +1175,6 @@
             p: String.raw`\b(?:закрыт\w+\s+АДМИНИСТРАТИВНО-ТЕРРИТОРИАЛЬН\w+\s+ОБРАЗОВАН\w+)\b`,
             r: 'ЗАТО',
             pr: 1
-        },
-        {
-            p: String.raw`\b(?:(городск\w+|муниципальн\w+)\s+округ\w*)\b`,
-            r: 'го',
-            pr: 1
         }
     ];
 
@@ -1131,6 +1185,7 @@
         if (!text) return text;
         let result = applyNameRules(text, PURCHASE_RULES_COMPILED);
         result = result.replace(/(?:(?<=\+)|(?<=-))\s+(?=[a-zA-Zа-яА-ЯёЁ0-9])/g, '');
+        result = result.replace(/^(КАП|СМР|РЕК|ПИР)(?:\s+\1)+(?=\s|$)/, '$1');
         return result.replace(/\s+/g, ' ').trim();
     }
 
@@ -1193,8 +1248,7 @@
                 });
                 saveHistory(history);
             }
-            settings.nameFiltersVersion = NAME_FILTERS_VERSION;
-            saveSettings(settings);
+            saveSettings({ nameFiltersVersion: NAME_FILTERS_VERSION });
         } catch (e) {
             console.warn('[Фильтры] Не удалось обновить сохранённые наименования:', e);
         }
@@ -1208,12 +1262,20 @@
 
     // ============ ВНЕДРЕНИЕ СТИЛЕЙ ============
     function initStyles() {
-        injectStyles('opz-main-css', MAIN_CSS);
+        // Порядок модулей сохраняет приоритет правил исходной таблицы стилей.
+        injectStyles('opz-main-css',
+            'opzMainCss', 'opzPurchasesCss', 'opzCalendarCss', 'opzControlsCss',
+            'opzComplaintsCss', 'opzGrbsCss', 'opzRegistriesCss');
     }
 
-    function injectStyles(id, css) {
+    function injectStyles(id, ...resources) {
         let style = document.getElementById(id);
         if (!style) {
+            const css = resources.map(resource => {
+                const text = GM_getResourceText(resource);
+                if (!text?.trim()) throw new Error('Пустой ресурс CSS: ' + resource);
+                return text;
+            }).join('\n');
             style = document.createElement('style');
             style.id = id;
             style.textContent = css;
@@ -1223,39 +1285,60 @@
     }
 
     // ============ НАСТРОЙКИ ============
+    const PANEL_DEFAULTS = { clippyEnabled: true, upgradeCss: false, autoHide: false };
+
     function loadSettings() {
         return latestUserCopy(STORAGE_SETT)?.value || {};
     }
 
-    function saveSettings(settings) {
-        saveUserCopy(STORAGE_SETT, settings);
+    function saveSettings(changes) {
+        const current = latestUserCopy(STORAGE_SETT)?.value ?? settings;
+        const next = { ...current, ...changes };
+        delete next.fontSize;
+        saveUserCopy(STORAGE_SETT, next);
+        applyPanelSettings(next);
     }
 
     let settings = loadSettings();
 
     // ============ ПРИМЕНЕНИЕ CSS UPGRADE ============
-    function applyUpgradeCss() {
-        const enabled = settings.upgradeCss !== false;
-        if (!isLkPage()) return;
-        const style = injectStyles('opz-rts-upgrade-css', UPGRADE_CSS);
-        style.disabled = !enabled;
+    let notificationTimer = null;
+    let notificationCss;
+
+    function syncNotificationStyles() {
+        for (const host of document.querySelectorAll('rts-notification')) {
+            const root = host.shadowRoot;
+            if (!root || root.getElementById('opz-notification-css')) continue;
+            const style = document.createElement('style');
+            style.id = 'opz-notification-css';
+            style.textContent = notificationCss;
+            root.appendChild(style);
+        }
     }
 
-    // ============ ПРИМЕНЕНИЕ РАЗМЕРА ШРИФТА ============
-    let fontSizeStyleEl = null;
-
-    function applyFontSize() {
-        const size = (settings.fontSize != null) ? settings.fontSize : 16;
-        if (!isLkPage()) return;
-        if (!fontSizeStyleEl) {
-            fontSizeStyleEl = document.createElement('style');
-            fontSizeStyleEl.id = 'opz-fontsize';
-            document.documentElement.appendChild(fontSizeStyleEl);
+    function applyUpgradeCss() {
+        const enabled = settings.upgradeCss === true;
+        if (!enabled || !isLkPage()) {
+            clearInterval(notificationTimer);
+            notificationTimer = null;
+            for (const host of document.querySelectorAll('rts-notification')) {
+                host.shadowRoot?.getElementById('opz-notification-css')?.remove();
+            }
         }
-        fontSizeStyleEl.textContent = `
-            body { font-size: ${size}px !important; }
-            .table7 { font-size: ${size}px !important; }
-        `;
+        if (!isLkPage()) return;
+        const style = injectStyles('opz-rts-upgrade-css', 'opzUpgradeCss');
+        style.disabled = !enabled;
+        if (!enabled || notificationTimer !== null) return;
+        try {
+            notificationCss = GM_getResourceText('opzNotificationCss');
+            if (!notificationCss?.trim()) throw new Error('Пустой ресурс opzNotificationCss');
+        } catch (error) {
+            console.warn('[PetrovichAI] Не удалось загрузить notification.css', error);
+            return;
+        }
+        syncNotificationStyles();
+        // ShadowRoot может появиться позже самого элемента без изменений в DOM страницы.
+        notificationTimer = setInterval(syncNotificationStyles, 1000);
     }
 
     // ============ ПЕРЕКЛЮЧЕНИЕ ОКОН КНОПКАМИ ПАНЕЛИ ============
@@ -1313,11 +1396,6 @@
             const open = isWindowOpen(cfg.windowId);
             btn.classList.toggle('opz-menu-btn--active', open);
             btn.setAttribute('aria-pressed', open ? 'true' : 'false');
-            if (btn.dataset.opzTitle === undefined) {
-                btn.dataset.opzTitle = btn.getAttribute('title') || '';
-            }
-            const base = btn.dataset.opzTitle;
-            btn.setAttribute('title', open ? (base ? `${base} — закрыть окно` : 'Закрыть окно') : base);
         });
     }
 
@@ -1327,7 +1405,6 @@
         PANEL_WINDOW_TOGGLES.forEach((cfg) => {
             const btn = panel.querySelector('#' + cfg.btnId);
             if (!btn) return;
-            btn.dataset.opzTitle = btn.getAttribute('title') || '';
             btn.setAttribute('aria-pressed', 'false');
             btn.addEventListener('click', () => {
                 if (btn.disabled) return;
@@ -1422,26 +1499,91 @@
         panelEl.id = 'opz-panel';
         panelEl.innerHTML = `
             <div id="opz-panel-menu">
-                <button class="opz-menu-btn" id="opz-btn-opz" style="display:none" title="Пуш ОПЗ на Сегодня">ОПЗ</button>
-<button class="opz-menu-btn" id="opz-btn-grbs" style="display:none" title="Пуш по ГРБС">ГРБС</button>
-                <button class="opz-menu-btn" id="opz-btn-calc" style="display:none" title="Калькулятор сроков">🗓️</button>
-<button class="opz-menu-btn" id="opz-btn-complaints" style="display:none" title="Жалобы и внепланы">🐞</button>
-<button class="opz-menu-btn" id="opz-btn-push" title="Пуш Опубликован протокол">📣</button>
-                <button class="opz-menu-btn" id="opz-btn-registries" title="Реестры">📑</button>
-                <button class="opz-menu-btn" id="opz-panel-settings" title="Настройки">⚙️</button>
+                <button class="opz-menu-btn" id="opz-btn-opz" style="display:none" title="Пуш ОПЗ сегодня">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="ОПЗ">
+                        <g stroke="#8056D9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="4" y="7" width="25" height="24" rx="4" fill="#8056D9" fill-opacity=".13"/>
+                            <path d="M4 14h25M10 4v6m13-6v6M9 19h6m-6 5h4"/>
+                            <circle cx="25" cy="25" r="8" fill="#EEE5FF"/>
+                            <path d="M25 20v5h4"/>
+                        </g>
+                    </svg>
+                </button>
+                <button class="opz-menu-btn" id="opz-btn-grbs" style="display:none" title="Пуш по ГРБС">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="ГРБС">
+                        <g stroke="#DE5965" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="4" y="8" width="28" height="22" rx="4" fill="#DE5965" fill-opacity=".13"/>
+                            <path d="m5 11 11 9a3 3 0 0 0 4 0l11-9"/>
+                            <circle cx="27" cy="26" r="8" fill="#FCE4E7"/>
+                            <rect x="24.5" y="21.5" width="5" height="9" rx="2.5" fill="none"/>
+                        </g>
+                    </svg>
+                </button>
+                <button class="opz-menu-btn" id="opz-btn-calc" style="display:none" title="Калькулятор сроков">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Калькулятор сроков">
+                        <g stroke="#3979DE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="4" y="5" width="21" height="27" rx="4" fill="#3979DE" fill-opacity=".13"/>
+                            <rect x="8" y="9" width="13" height="6" rx="2" fill="#3979DE" fill-opacity=".25"/>
+                            <path d="M9 20h2m5 0h2M9 25h2m5 0h2"/>
+                            <circle cx="25" cy="24" r="9" fill="#E0F5F0" stroke="#159D87"/>
+                            <path d="M25 19v5l3 2" stroke="#159D87"/>
+                        </g>
+                    </svg>
+                </button>
+                <button class="opz-menu-btn" id="opz-btn-complaints" style="display:none" title="Жалобы и Внепланы">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Уведомления">
+                        <g stroke="#D88A12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M7 25h22c-4-4-4-7-4-12a7 7 0 0 0-14 0c0 5 0 8-4 12Z" fill="#F6B942" fill-opacity=".24"/>
+                            <path d="M15 29a3 3 0 0 0 6 0M18 4v2"/>
+                            <circle cx="28" cy="9" r="5" fill="#F6B942"/>
+                            <path d="M28 7v4m-2-2h4" stroke="#FFFFFF" stroke-width="1.7"/>
+                        </g>
+                    </svg>
+                </button>
+                <button class="opz-menu-btn" id="opz-btn-push" title="Пуш Протоколы">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Уведомление о протоколе">
+                        <g stroke="#15966C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="6" y="4" width="22" height="28" rx="4" fill="#15966C" fill-opacity=".13"/>
+                            <path d="M11 10h12m-12 5h12m-12 5h6m-6 5h4"/>
+                            <circle cx="26" cy="25" r="8" fill="#D9F5E8"/>
+                            <path d="m22.5 25 2.5 2.5 4.5-5"/>
+                        </g>
+                    </svg>
+                </button>
+                <button class="opz-menu-btn" id="opz-btn-registries" title="Реестры">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Реестры">
+                        <g stroke="#0897B1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="5" y="4" width="26" height="8" rx="3" fill="#0897B1" fill-opacity=".16"/>
+                            <path d="M10 8h1m5 0h10"/>
+                            <rect x="5" y="14" width="26" height="8" rx="3" fill="#0897B1" fill-opacity=".16"/>
+                            <path d="M10 18h1m5 0h10"/>
+                            <rect x="5" y="24" width="26" height="8" rx="3" fill="#0897B1" fill-opacity=".16"/>
+                            <path d="M10 28h1m5 0h10"/>
+                        </g>
+                    </svg>
+                </button>
+                <button class="opz-menu-btn" id="opz-panel-settings" title="Настройки">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Настройки">
+                        <g stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M15 4h6l1 5 4 2 5-1 3 5-4 3v3l3 4-3 5-5-2-3 2-1 4h-6l-1-4-4-2-4 2-3-5 3-4v-3l-4-3 3-5 5 1 4-2Z" fill="#64748B" fill-opacity=".16" transform="translate(1 0) scale(.94)"/>
+                            <circle cx="18" cy="18" r="5.5" fill="none"/>
+                        </g>
+                    </svg>
+                </button>
                 <div id="opz-panel-settings-popup">
                     <div class="opz-setting-row">
                         <label for="opz-set-upgrade">Новый стиль сайта</label>
                         <input type="checkbox" id="opz-set-upgrade">
                     </div>
                     <div class="opz-setting-row">
-                        <label for="opz-set-fontsize">Размер шрифта сайта <span id="opz-fontsize-val">16</span>px</label>
-                        <input type="range" id="opz-set-fontsize" min="12" max="16" step="1" value="16">
+                        <label for="opz-set-clippy">Скрепыш</label>
+                        <input type="checkbox" id="opz-set-clippy">
                     </div>
                     <div class="opz-setting-row">
                         <label for="opz-set-autohide">Автоматически скрывать панель</label>
                         <input type="checkbox" id="opz-set-autohide">
                     </div>
+                    <button type="button" class="opz-action-btn" id="opz-settings-reset">Сброс настроек</button>
                 </div>
             </div>
             <div id="opz-panel-info"></div>
@@ -1469,41 +1611,44 @@
             if (!popup.contains(e.target) && e.target !== gear) popup.classList.remove('open');
         });
 
-        const upgradeCb = panelEl.querySelector('#opz-set-upgrade');
-        upgradeCb.checked = settings.upgradeCss !== false;
-        upgradeCb.addEventListener('change', () => {
-            settings.upgradeCss = upgradeCb.checked;
-            saveSettings(settings);
-            const style = document.getElementById('opz-rts-upgrade-css');
-            if (style) style.disabled = !upgradeCb.checked;
-        });
+        const upgrade = panelEl.querySelector('#opz-set-upgrade');
+        const clippy = panelEl.querySelector('#opz-set-clippy');
+        upgrade.addEventListener('change', () => saveSettings({ upgradeCss: upgrade.checked }));
+        clippy.addEventListener('change', () => saveSettings({ clippyEnabled: clippy.checked }));
+        popup.querySelector('#opz-settings-reset').addEventListener('click', () => saveSettings(PANEL_DEFAULTS));
+    }
 
-        const fontSizeSlider = panelEl.querySelector('#opz-set-fontsize');
-        const fontSizeVal = panelEl.querySelector('#opz-fontsize-val');
-        const curFontSize = (settings.fontSize != null) ? settings.fontSize : 16;
-        fontSizeSlider.value = curFontSize;
-        fontSizeVal.textContent = curFontSize;
-        fontSizeSlider.addEventListener('input', () => {
-            settings.fontSize = parseInt(fontSizeSlider.value, 10);
-            fontSizeVal.textContent = settings.fontSize;
-            saveSettings(settings);
-            applyFontSize();
-        });
+    function applyPanelSettings(next, initial = false) {
+        const previous = settings;
+        settings = next;
+        if (!panelEl) return; // Миграция названий до создания панели.
+        panelEl.querySelector('#opz-set-upgrade').checked = settings.upgradeCss === true;
+        panelEl.querySelector('#opz-set-clippy').checked = settings.clippyEnabled !== false;
+        panelEl.querySelector('#opz-set-autohide').checked = settings.autoHide === true;
+        if (initial || previous.autoHide !== settings.autoHide) {
+            autoHideHover = false;
+            panelEl.classList.toggle('opz-panel-auto-hide', settings.autoHide === true);
+        }
+        if (initial || previous.upgradeCss !== settings.upgradeCss) applyUpgradeCss();
+        if (initial || previous.clippyEnabled !== settings.clippyEnabled) applyClippy();
+    }
+
+    function watchPanelSettings() {
+        if (typeof GM_addValueChangeListener === 'function') {
+            try {
+                GM_addValueChangeListener(STORAGE_SETT, (_key, _old, _new, remote) => {
+                    if (remote) applyPanelSettings(loadSettings());
+                });
+            } catch (error) {
+                console.warn('[PetrovichAI] Не удалось включить синхронизацию настроек', error);
+            }
+        }
+        applyPanelSettings(settings, true);
     }
 
     function bindPanelAutoHide() {
         const autoHideCb = panelEl.querySelector('#opz-set-autohide');
-        autoHideCb.checked = settings.autoHide === true;
-        if (settings.autoHide) panelEl.classList.add('opz-panel-auto-hide');
-        autoHideCb.addEventListener('change', () => {
-            settings.autoHide = autoHideCb.checked;
-            saveSettings(settings);
-            if (settings.autoHide) {
-                panelEl.classList.add('opz-panel-auto-hide');
-            } else {
-                panelEl.classList.remove('opz-panel-auto-hide');
-            }
-        });
+        autoHideCb.addEventListener('change', () => saveSettings({ autoHide: autoHideCb.checked }));
 
         // mousemove для auto-hide (с троттлингом)
         document.addEventListener('mousemove', (e) => {
@@ -1617,7 +1762,7 @@
         PANEL_SECTIONS.forEach((s) => {
             const rows = bySection.get(s.key);
             if (!rows.length) return;
-            html += `<div class="opz-info-section"><div class="opz-info-section-title">${s.title}</div>`;
+            html += `<div class="opz-info-section"><div class="opz-section-title opz-info-section-title">${s.title}</div>`;
             rows.forEach(({
                 p,
                 suffix
@@ -2290,6 +2435,7 @@
 
     // Комментарии не блокируют операции панели и не получают данные закупок.
     function notifyClippy(event) {
+        if (settings.clippyEnabled === false) return;
         try {
             if (typeof PetrovichClippy !== 'undefined') PetrovichClippy.notify?.(event);
         } catch (error) {
@@ -2783,54 +2929,96 @@
     }
 
     function buildCalcContent(sortedDates, grouped) {
-        let leftHtml = '<div class="opz-calc-left">';
-        leftHtml += '<div class="opz-calc-date-row">';
-        leftHtml += '<label>Дата публикации:</label>';
-        leftHtml += '<input type="date" class="opz-calc-date-input" id="opz-calc-pubdate">';
-        leftHtml += '<button class="opz-calc-btn" id="opz-calc-reset-date" title="Сбросить дату на сегодня">🔄 Сбросить</button>';
-        leftHtml += '<button class="opz-calc-btn" id="opz-calc-holidays-btn" title="Праздничные даты - официальные и добавленные вручную">📅 Праздники</button>';
-        leftHtml += '</div>';
-        leftHtml += '<button class="opz-calc-btn" id="opz-calc-reset-days">Сбросить все дни в калькуляторе</button>';
-
-        ['publish', 'changes'].forEach(mode => {
-            leftHtml += `<div class="opz-calc-section-title">${mode === 'publish' ? 'Сроки публикации' : 'Сроки внесения изменений'}</div>`;
-            CALC_TYPES.forEach(t => {
-                leftHtml += `<div class="opz-calc-type" data-type="${t.key}" data-mode="${mode}">`;
-                leftHtml += `<div class="opz-calc-type-title"><span>${escapeHtml(t.name)}</span><button class="opz-calc-copy-type" data-type="${t.key}" data-mode="${mode}" title="Копировать">Скопировать</button></div>`;
-                t.stages[mode].forEach(stage => {
-                    const unit = stage.source === 'pub' ? 'дн.' : 'р.дн.';
-                    leftHtml += `<div class="opz-calc-stage" data-type="${t.key}" data-mode="${mode}" data-code="${stage.code}">`;
-                    leftHtml += `<span class="opz-calc-stage-label">${escapeHtml(stage.code)} <span class="opz-stage-name">${escapeHtml(stage.label)}</span></span>`;
-                    leftHtml += `<input type="text" inputmode="numeric" class="opz-calc-stage-days" data-type="${t.key}" data-mode="${mode}" data-code="${stage.code}" value="${stage.days}">`;
-                    leftHtml += `<span class="opz-calc-stage-unit">${unit}</span>`;
-                    leftHtml += `<span class="opz-calc-stage-arrow">➡</span>`;
-                    leftHtml += `<span class="opz-calc-stage-date" data-type="${t.key}" data-mode="${mode}" data-code="${stage.code}">—</span>`;
-                    leftHtml += '</div>';
-                });
-                leftHtml += '</div>';
-            });
-        });
-
-        leftHtml += '</div>';
-
-        let rightHtml = '<div class="opz-calc-right">';
-        if (!sortedDates.length) {
-            rightHtml += '<div class="opz-calc-empty">Нет закупок с датой «Завершение подачи»</div>';
-        } else {
-            sortedDates.forEach(dateKey => {
-                const group = grouped[dateKey];
-                rightHtml += '<div class="opz-calc-group">';
-                rightHtml += `<div class="opz-calc-group-date">${escapeHtml(dateKey)} <span class="opz-calc-badge">${group.length}</span></div>`;
-                group.forEach(p => {
-                    const display = displayShort(p.notice);
-                    rightHtml += `<div class="opz-calc-group-row"><b class="opz-calc-tag">${escapeHtml(display)}</b> · <span class="opz-calc-tag">${escapeHtml(p.type || '—')}</span> · ${escapeHtml(p.name)} · <b>${escapeHtml(p.customer)}</b></div>`;
-                });
-                rightHtml += '</div>';
-            });
+        function renderStage(type, mode, stage) {
+            const unit = stage.source === 'pub' ? 'дн.' : 'р.дн.';
+            return `
+                <div class="opz-calc-stage" data-type="${type}" data-mode="${mode}" data-code="${stage.code}">
+                    <span class="opz-calc-stage-label">${escapeHtml(stage.code)} <span class="opz-stage-name">${escapeHtml(stage.label)}</span></span>
+                    <input type="text" inputmode="numeric" class="opz-calc-stage-days"
+                           data-type="${type}" data-mode="${mode}" data-code="${stage.code}" value="${stage.days}">
+                    <span class="opz-calc-stage-unit">${unit}</span>
+                    <span class="opz-calc-stage-arrow">➡</span>
+                    <span class="opz-calc-stage-date" data-type="${type}" data-mode="${mode}" data-code="${stage.code}">—</span>
+                </div>
+            `;
         }
-        rightHtml += '</div>';
 
-        return leftHtml + rightHtml;
+        function renderType(type, mode) {
+            return `
+                <div class="opz-calc-type" data-type="${type.key}" data-mode="${mode}">
+                    <div class="opz-section-title opz-calc-type-title">
+                        <span>${escapeHtml(type.name)}</span>
+                        <button class="opz-calc-copy-type" data-type="${type.key}" data-mode="${mode}" title="Копировать">Скопировать</button>
+                    </div>
+                    ${type.stages[mode].map(stage => renderStage(type.key, mode, stage)).join('')}
+                </div>
+            `;
+        }
+
+        function renderGroup(dateKey) {
+            const group = grouped[dateKey];
+            const rows = group.map(p => `
+                <div class="opz-calc-group-row">
+                    <b class="opz-calc-tag">${escapeHtml(displayShort(p.notice))}</b> ·
+                    <span class="opz-calc-tag">${escapeHtml(p.type || '—')}</span> ·
+                    ${escapeHtml(p.name)} · <b>${escapeHtml(p.customer)}</b>
+                </div>
+            `).join('');
+
+            return `
+                <div class="opz-calc-group">
+                    <div class="opz-calc-group-date">${escapeHtml(dateKey)} <span class="opz-calc-badge">${group.length}</span></div>
+                    ${rows}
+                </div>
+            `;
+        }
+
+        const groups = sortedDates.length
+            ? sortedDates.map(renderGroup).join('')
+            : '<div class="opz-calc-empty">Нет закупок с датой «Завершение подачи»</div>';
+
+        return `
+            <div class="opz-calc-left">
+                <div class="opz-calc-date-row">
+                    <label>Дата публикации:</label>
+                    <input type="date" class="opz-calc-date-input" id="opz-calc-pubdate">
+                    <button class="opz-calc-btn" id="opz-calc-reset-date" title="Сбросить дату на сегодня">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Обновить">
+                            <g stroke="#159D87" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M5 15A13 13 0 0 1 29 11l2 4M31 21A13 13 0 0 1 7 25l-2-4" stroke-width="3"/>
+                                <path d="M23 15h8V7M13 21H5v8" stroke-width="2.5"/>
+                                <circle cx="18" cy="18" r="7" fill="#159D87" fill-opacity=".1" stroke="none"/>
+                            </g>
+                        </svg>
+                        Сбросить
+                    </button>
+                    <button class="opz-calc-btn" id="opz-calc-holidays-btn" title="Праздничные даты - официальные и добавленные вручную">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Календарь">
+                            <g stroke="#0897B1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="4" y="7" width="28" height="25" rx="4" fill="#0897B1" fill-opacity=".13"/>
+                                <path d="M4 14h28V11q0-4-4-4H8q-4 0-4 4Z" fill="#0897B1" fill-opacity=".22"/>
+                                <path d="M11 4v6m14-6v6"/>
+                                <circle cx="11" cy="20" r="1.2" fill="#0897B1" stroke="none"/>
+                                <circle cx="11" cy="26" r="1.2" fill="#0897B1" stroke="none"/>
+                                <circle cx="18" cy="20" r="1.2" fill="#0897B1" stroke="none"/>
+                                <circle cx="18" cy="26" r="1.2" fill="#0897B1" stroke="none"/>
+                                <circle cx="25" cy="20" r="1.2" fill="#0897B1" stroke="none"/>
+                                <circle cx="25" cy="26" r="1.2" fill="#0897B1" stroke="none"/>
+                            </g>
+                        </svg>
+                        Праздники
+                    </button>
+                </div>
+                <button class="opz-calc-btn" id="opz-calc-reset-days">Сбросить все дни в калькуляторе</button>
+
+                <div class="opz-calc-section-title">Сроки публикации</div>
+                ${CALC_TYPES.map(type => renderType(type, 'publish')).join('')}
+
+                <div class="opz-calc-section-title">Сроки внесения изменений</div>
+                ${CALC_TYPES.map(type => renderType(type, 'changes')).join('')}
+            </div>
+            <div class="opz-calc-right">${groups}</div>
+        `;
     }
 
     function initCalcEvents(win) {
@@ -2940,14 +3128,7 @@
                     } catch (copyErr) {}
                     ta.remove();
                 }
-                if (copied) notifyClippy('copy');
-                const oldText = btn.textContent;
-                btn.textContent = 'Скопировать';
-                btn.classList.add('copied');
-                setTimeout(() => {
-                    btn.textContent = oldText;
-                    btn.classList.remove('copied');
-                }, 900);
+                showCopyResult(btn, copied);
             });
         });
 
@@ -2964,22 +3145,41 @@
     function buildHolidaysCustomHtml() {
         const warn = holidayStatusText();
         return `
-<div class="opz-hc">
-<div class="opz-hc-row">
-<textarea class="opz-hc-input" id="opz-hc-input" rows="1" spellcheck="false" placeholder="05.05, 01.01-08.01" title="Одна дата или сразу список.
-Дата: 05.05.2026 · 05.05 · 2026-05-05
-Список: через запятую, пробел или с новой строки
-Диапазон: 01.01-08.01.2026 или 01.01..08.01
-Enter - добавить, Shift+Enter - новая строка"></textarea>
-<button class="opz-hc-btn opz-hc-add" id="opz-hc-add" type="button" title="Добавить (Enter)">✅</button>
-<button class="opz-hc-btn" id="opz-hc-pick" type="button" title="Выбрать дату в календаре">📅</button>
-<input type="date" class="opz-hc-native" id="opz-hc-native" tabindex="-1" aria-hidden="true">
-</div>
-<div class="opz-hc-status" id="opz-hc-status"></div>
-<div class="opz-hc-head"><span>Мои даты (<span id="opz-hc-count">0</span>)</span><button class="opz-hc-clear" id="opz-hc-clear" type="button">Очистить всё</button></div>
-<div class="opz-hc-chips" id="opz-hc-chips"></div>
-<div class="opz-hc-note">Эти даты исключаются из расчёта сроков так же, как праздники.${warn ? `<br><b class="opz-warning">⚠ ${escapeHtml(warn)}</b>` : ''}</div>
-</div>`;
+            <div class="opz-hc">
+                <div class="opz-hc-row">
+                    <textarea class="opz-field-input opz-hc-input" id="opz-hc-input" rows="1" spellcheck="false" placeholder="05.05, 01.01-08.01" title="Одна дата или сразу список.&#10;Дата: 05.05.2026 · 05.05 · 2026-05-05&#10;Список: через запятую, пробел или с новой строки&#10;Диапазон: 01.01-08.01.2026 или 01.01..08.01&#10;Enter - добавить, Shift+Enter - новая строка"></textarea>
+                    <button class="opz-field-btn opz-hc-btn opz-hc-add" id="opz-hc-add" type="button" title="Добавить (Enter)">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Сохранить / применить">
+                            <g stroke="#15966C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="18" cy="18" r="14" fill="#15966C" fill-opacity=".13"/>
+                                <path d="m10.5 18 5 5L26 12.5" stroke-width="3.5"/>
+                            </g>
+                        </svg>
+                    </button>
+                    <button class="opz-field-btn opz-hc-btn" id="opz-hc-pick" type="button" title="Выбрать дату в календаре">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Календарь">
+                            <g stroke="#0897B1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="4" y="7" width="28" height="25" rx="4" fill="#0897B1" fill-opacity=".13"/>
+                                <path d="M4 14h28V11q0-4-4-4H8q-4 0-4 4Z" fill="#0897B1" fill-opacity=".22"/>
+                                <path d="M11 4v6m14-6v6"/>
+                                <circle cx="11" cy="20" r="1.2" fill="#0897B1" stroke="none"/>
+                                <circle cx="11" cy="26" r="1.2" fill="#0897B1" stroke="none"/>
+                                <circle cx="18" cy="20" r="1.2" fill="#0897B1" stroke="none"/>
+                                <circle cx="18" cy="26" r="1.2" fill="#0897B1" stroke="none"/>
+                                <circle cx="25" cy="20" r="1.2" fill="#0897B1" stroke="none"/>
+                                <circle cx="25" cy="26" r="1.2" fill="#0897B1" stroke="none"/>
+                            </g>
+                        </svg>
+                    </button>
+                    <input type="date" class="opz-hc-native" id="opz-hc-native" tabindex="-1" aria-hidden="true">
+                </div>
+                <div class="opz-hc-status" id="opz-hc-status"></div>
+                <div class="opz-hc-head"><span>Мои даты (<span id="opz-hc-count">0</span>)</span>
+                    <button class="opz-hc-clear" id="opz-hc-clear" type="button">Очистить всё</button></div>
+                <div class="opz-hc-chips" id="opz-hc-chips"></div>
+                <div class="opz-hc-note">Эти даты исключаются из расчёта сроков так же, как праздники.${warn ? `<br><b class="opz-warning">⚠ ${escapeHtml(warn)}</b>` : ''}</div>
+            </div>
+        `;
     }
 
     function buildOfficialHolidaysHtml() {
@@ -3035,7 +3235,20 @@ Enter - добавить, Shift+Enter - новая строка"></textarea>
         }
         const label = `${pad(d)}.${pad(m)}`;
         const title = `${pad(d)}.${pad(m)}.${y} · ${HC_WEEKDAYS[dow]} · ${note}`;
-        return `<span class="${cls}" title="${escapeHtml(title)}"><span>${label}</span><button class="opz-hc-chip-x" type="button" data-key="${escapeHtml(key)}" title="Удалить">×</button></span>`;
+        return `
+            <span class="${cls}" title="${escapeHtml(title)}">
+                <span>${label}</span>
+                <button class="opz-hc-chip-x" type="button" data-key="${escapeHtml(key)}" title="Удалить">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Удалить">
+                        <g stroke="#DE5965" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M8 11h20l-1.5 18q-.2 3-3.5 3H13q-3.3 0-3.5-3Z" fill="#DE5965" fill-opacity=".16"/>
+                            <rect x="5" y="7" width="26" height="5" rx="2.5" fill="#FCE4E7"/>
+                            <path d="M13 7V5q0-2 2-2h6q2 0 2 2v2M14 17v9m8-9v9"/>
+                        </g>
+                    </svg>
+                </button>
+            </span>
+        `;
     }
 
     function renderHolidaysCustom(win) {
@@ -3367,13 +3580,14 @@ Enter - добавить, Shift+Enter - новая строка"></textarea>
                   ` <span class="opz-push-badge" title="Завершена ${escapeHtml(p.disappearedAt || '')}">опубл.</span>` :
             '';
             return `
-<tr data-notice="${notice}">
-<td class="col-purchase"><b>${escapeHtml(displayShort(p.notice))}</b> · ${escapeHtml(p.type || '—')} · <b>${escapeHtml(p.customer)}</b>${badge}</td>
-<td class="col-cb"><input type="checkbox" data-notice="${notice}" data-type="z0"    data-label="0 з."></td>
-<td class="col-cb"><input type="checkbox" data-notice="${notice}" data-type="z1"    data-label="ед.з."></td>
-<td class="col-cb"><input type="checkbox" data-notice="${notice}" data-type="p2"    data-label="Р2"></td>
-<td class="col-cb"><input type="checkbox" data-notice="${notice}" data-type="itogi" data-label="итоги"></td>
-</tr>`;
+                <tr data-notice="${notice}">
+                    <td class="col-purchase"><b>${escapeHtml(displayShort(p.notice))}</b> · ${escapeHtml(p.type || '—')} · <b>${escapeHtml(p.customer)}</b>${badge}</td>
+                    <td class="col-cb"><input type="checkbox" data-notice="${notice}" data-type="z0"    data-label="0 з."></td>
+                    <td class="col-cb"><input type="checkbox" data-notice="${notice}" data-type="z1"    data-label="ед.з."></td>
+                    <td class="col-cb"><input type="checkbox" data-notice="${notice}" data-type="p2"    data-label="Р2"></td>
+                    <td class="col-cb"><input type="checkbox" data-notice="${notice}" data-type="itogi" data-label="итоги"></td>
+                </tr>
+            `;
         };
         let body = '';
         if (history.length) {
@@ -3389,21 +3603,24 @@ Enter - добавить, Shift+Enter - новая строка"></textarea>
             });
         }
         return `
-<div class="opz-push-layout">
-<table class="opz-push-table">
-<thead><tr>
-<th class="col-purchase">Закупка</th>
-<th class="col-cb">0з</th>
-<th class="col-cb">1з</th>
-<th class="col-cb">Р2</th>
-<th class="col-cb">Итоги</th>
-</tr></thead>
-<tbody>${body}</tbody>
-</table>
-<div class="opz-push-footer" style="display: none;">
-<div class="opz-push-message"></div>
-</div>
-</div>`;
+            <div class="opz-push-layout">
+                <table class="opz-push-table">
+                    <thead>
+                        <tr>
+                            <th class="col-purchase">Закупка</th>
+                            <th class="col-cb">0з</th>
+                            <th class="col-cb">1з</th>
+                            <th class="col-cb">Р2</th>
+                            <th class="col-cb">Итоги</th>
+                        </tr>
+                    </thead>
+                    <tbody>${body}</tbody>
+                </table>
+                <div class="opz-push-footer" style="display: none;">
+                    <div class="opz-push-message"></div>
+                </div>
+            </div>
+        `;
     }
 
     function bindPushEvents(win, purchases) {
@@ -3468,14 +3685,31 @@ Enter - добавить, Shift+Enter - новая строка"></textarea>
         win.id = id;
         win.className = 'opz-window';
         win.innerHTML = `
-<div class="opz-window-header">
-<span class="opz-window-title">${escapeHtml(title)}</span>
-<button class="opz-window-close" type="button" aria-label="Закрыть">×</button>
-</div>
-<div class="opz-window-content"></div>
-<div class="opz-window-footer" hidden>
-<button class="opz-window-copy" type="button" title="Скопировать" aria-label="Скопировать">Скопировать</button>
-</div>`;
+            <div class="opz-window-header">
+                <span class="opz-window-title">${escapeHtml(title)}</span>
+                <button class="opz-window-close" type="button" aria-label="Закрыть">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Закрыть">
+                        <g stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="18" cy="18" r="14" fill="#64748B" fill-opacity=".12"/>
+                            <path d="m12 12 12 12m0-12L12 24" stroke-width="3"/>
+                        </g>
+                    </svg>
+                </button>
+            </div>
+            <div class="opz-window-content"></div>
+            <div class="opz-window-footer" hidden>
+                <button class="opz-window-copy" type="button" title="Скопировать" aria-label="Скопировать">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Копировать">
+                        <g stroke="#8056D9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="5" y="4" width="19" height="23" rx="4" fill="#8056D9" fill-opacity=".12"/>
+                            <rect x="12" y="10" width="19" height="23" rx="4" fill="#EEE5FF"/>
+                            <path d="M17 17h9m-9 5h9m-9 5h6"/>
+                        </g>
+                    </svg>
+                    Скопировать
+                </button>
+            </div>
+        `;
         document.documentElement.appendChild(win);
 
         win.querySelector('.opz-window-close').addEventListener('click', () => {
@@ -3608,9 +3842,17 @@ Enter - добавить, Shift+Enter - новая строка"></textarea>
             }
             sel.removeAllRanges();
         }
-        if (copied) notifyClippy('copy');
-        btn.classList.add('copied');
-        setTimeout(() => btn.classList.remove('copied'), 900);
+        showCopyResult(btn, copied);
+    }
+
+    function showCopyResult(btn, ok) {
+        if (ok) notifyClippy('copy');
+        clearTimeout(btn.__opzCopyTimer);
+        btn.classList.toggle('copied', ok);
+        btn.classList.toggle('copy-fail', !ok);
+        btn.__opzCopyTimer = setTimeout(() => {
+            btn.classList.remove('copied', 'copy-fail');
+        }, 1200);
     }
 
     // ============ КАЛЬКУЛЯТОР ПРОЦЕНТОВ + КОПИРОВАНИЕ ЗНАЧЕНИЙ (App504) ============
@@ -3698,32 +3940,29 @@ Enter - добавить, Shift+Enter - новая строка"></textarea>
         if (!kind) return;
         const cell = row.cells[1];
         if (!cell || cell.querySelector('.opz-copy-value-btn')) return;
-        const baseTitle = 'Скопировать: ' + label;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'opz-copy-value-btn';
         btn.setAttribute('data-opz-copy', kind);
-        btn.title = baseTitle;
-        btn.innerHTML = '<span class="opz-copy-ico">📋</span>';
+        btn.title = 'Скопировать: ' + label;
+        btn.innerHTML = `
+            <span class="opz-copy-txt">
+                <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Копировать">
+                    <g stroke="#8056D9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">   <rect x="5" y="4" width="19" height="23" rx="4" fill="#8056D9" fill-opacity=".12"/>
+                        <rect x="12" y="10" width="19" height="23" rx="4" fill="#EEE5FF"/>
+                        <path d="M17 17h9m-9 5h9m-9 5h6"/>
+                    </g>
+                </svg>
+                Скопировать
+            </span>
+        `;
         btn.addEventListener('click', async (e) => {
             e.preventDefault();
             e.stopPropagation();
             const value = infoCopyValue(cell, kind);
             const ok = await opzCopyPlainText(value);
-            if (ok) notifyClippy('copy');
-            if (btn.__opzCopyTimer) clearTimeout(btn.__opzCopyTimer);
-            const txt = btn.querySelector('.opz-copy-txt');
-            btn.classList.remove('copied', 'copy-fail');
-            btn.classList.add(ok ? 'copied' : 'copy-fail');
-            if (txt) txt.textContent = ok ? 'Скопировано' : 'Ошибка';
-            btn.title = ok ? ('Скопировано: ' + value) : 'Не удалось скопировать автоматически - выделите значение вручную';
+            showCopyResult(btn, ok);
             try { btn.focus({ preventScroll: true }); } catch (err) {}
-            btn.__opzCopyTimer = setTimeout(() => {
-                btn.__opzCopyTimer = null;
-                btn.classList.remove('copied', 'copy-fail');
-                if (txt) txt.textContent = 'Скопировать';
-                btn.title = baseTitle;
-            }, 1200);
         });
         // Номер извещения: кнопка сразу после ссылки с номером, до бейджей «ПП-2571».
         if (kind === 'notice') {
@@ -3754,15 +3993,15 @@ Enter - добавить, Shift+Enter - новая строка"></textarea>
         const widget = document.createElement('div');
         widget.className = 'opz-percent-widget';
         widget.innerHTML = `
-<select class="opz-percent-select" title="Процент от суммы">
-<option value="20" selected>20 %</option>
-<option value="30">30 %</option>
-<option value="40">40 %</option>
-<option value="50">50 %</option>
-</select>
-<span class="opz-percent-eq">=</span>
-<span class="opz-percent-result" title="Нажмите, чтобы скопировать">—</span>
-`;
+            <select class="opz-percent-select" title="Процент от суммы">
+                <option value="20" selected>20 %</option>
+                <option value="30">30 %</option>
+                <option value="40">40 %</option>
+                <option value="50">50 %</option>
+            </select>
+            <span class="opz-percent-eq">=</span>
+            <span class="opz-percent-result" title="Нажмите, чтобы скопировать">—</span>
+        `;
         const select = widget.querySelector('.opz-percent-select');
         const resultEl = widget.querySelector('.opz-percent-result');
         const update = () => {
@@ -4096,7 +4335,19 @@ Enter - добавить, Shift+Enter - новая строка"></textarea>
         button.type = 'button';
         button.className = 'opz-proto-btn opz-proto-btn--reject';
         button.title = 'Основания отклонений';
-        button.innerHTML = '<span>Отклонения</span>';
+        button.innerHTML = `
+            <span>
+                <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Отклонения">
+                    <g stroke="#DE5965" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="5" y="3" width="23" height="29" rx="4" fill="#DE5965" fill-opacity=".13"/>
+                        <path d="M10 10h12M10 15h12M10 20h6M10 25h4"/>
+                        <circle cx="25" cy="25" r="9" fill="#FCE4E7"/>
+                        <path d="m21.5 21.5 7 7m0-7-7 7" stroke-width="2.8"/>
+                    </g>
+                </svg>
+                Отклонения
+            </span>
+        `;
         button.addEventListener('click', event => {
             event.stopPropagation();
             openRejections();
@@ -4110,7 +4361,21 @@ Enter - добавить, Shift+Enter - новая строка"></textarea>
         b.className = 'opz-proto-btn opz-proto-btn--reg';
         b.setAttribute('aria-pressed', 'false');
         b.title = 'Реестры';
-        b.innerHTML = '<span>Реестры</span>';
+        b.innerHTML = `
+            <span>
+                <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Реестры">
+                    <g stroke="#0897B1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="5" y="4" width="26" height="8" rx="3" fill="#0897B1" fill-opacity=".16"/>
+                        <path d="M10 8h1m5 0h10"/>
+                        <rect x="5" y="14" width="26" height="8" rx="3" fill="#0897B1" fill-opacity=".16"/>
+                        <path d="M10 18h1m5 0h10"/>
+                        <rect x="5" y="24" width="26" height="8" rx="3" fill="#0897B1" fill-opacity=".16"/>
+                        <path d="M10 28h1m5 0h10"/>
+                    </g>
+                </svg>
+                Реестры
+            </span>
+        `;
         b.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -4215,9 +4480,7 @@ Enter - добавить, Shift+Enter - новая строка"></textarea>
     function syncProtocolRegistriesButtons() {
         const open = (typeof isWindowOpen === 'function') && isWindowOpen('opz-registries-window');
         document.querySelectorAll('.opz-proto-btn--reg').forEach((b) => {
-            b.classList.toggle('opz-proto-btn--active', open);
             b.setAttribute('aria-pressed', open ? 'true' : 'false');
-            b.title = open ? 'Реестры - закрыть окно' : 'Реестры - открыть окно';
         });
     }
 
@@ -5565,40 +5828,49 @@ Enter - добавить, Shift+Enter - новая строка"></textarea>
     // ---- разметка окна ----
     function cnWindowHtml() {
         return `
-<div class="opz-cn-left">
-<div class="opz-cn-title"><span>Конструктор уведомления</span></div>
-<div class="opz-cn-hint" id="opz-cn-hint"></div>
-<div class="opz-cn-row" id="opz-cn-inputrow">
-<textarea class="opz-cn-ta" id="opz-cn-input" rows="1" spellcheck="false"></textarea>
-<button class="opz-cn-plus" id="opz-cn-add" type="button" title="Найти (Enter)">🔎</button>
-</div>
-<div class="opz-cn-kind" id="opz-cn-kind" style="display:none">
-<button type="button" class="k-complaint" data-kind="complaint">Жалоба</button>
-<button type="button" class="k-inspection" data-kind="inspection">Внеплан</button>
-</div>
-<div class="opz-cn-status" id="opz-cn-status" hidden></div>
-<div class="opz-cn-manual-actions"><button class="opz-cn-link" id="opz-cn-manual-toggle" type="button">Ввести дату и контрольнй орган вручную</button></div>
-<div class="opz-cn-manual" id="opz-cn-manual" style="display:none">
-<div class="opz-cn-manual-title">Дата и время (любой текст) и контрольнй орган</div>
-<div class="opz-cn-row">
-<input type="text" class="opz-cn-mdate" id="opz-cn-mdate" placeholder="22.12.2026 в 11-15" spellcheck="false">
-<button class="opz-cn-plus" id="opz-cn-madd" type="button" title="Применить">＋</button>
-</div>
-<div class="opz-cn-owners" id="opz-cn-owners">
-${CN_OWNERS.map((o) => `<button type="button" class="opz-cn-owner" data-owner="${escapeHtml(o)}">${escapeHtml(o)}</button>`).join('')}
-</div>
-</div>
-<div class="opz-cn-preview" id="opz-cn-preview"></div>
-<div class="opz-cn-reset"><button class="opz-cn-link" id="opz-cn-reset" type="button">Сбросить черновик</button></div>
-</div>
-<div class="opz-cn-right">
-<div class="opz-cn-title opz-cn-head-fixed">
-<span class="opz-cn-title-text">Список уведомлений</span>
-<span class="opz-cn-list-status" id="opz-cn-list-status" hidden></span>
-<span class="opz-cn-badge" id="opz-cn-count">0</span>
-</div>
-<div class="opz-cn-list-scroll"><div id="opz-cn-list"></div></div>
-</div>`;
+            <div class="opz-cn-left">
+                <div class="opz-cn-title"><span>Конструктор уведомления</span></div>
+                <div class="opz-cn-hint" id="opz-cn-hint"></div>
+                <div class="opz-cn-row" id="opz-cn-inputrow">
+                    <textarea class="opz-field-input opz-cn-ta" id="opz-cn-input" rows="1" spellcheck="false"></textarea>
+                    <button class="opz-field-btn opz-cn-plus" id="opz-cn-add" type="button" title="Найти (Enter)">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Поиск">
+                            <g stroke="#3979DE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="15" cy="15" r="10" fill="#3979DE" fill-opacity=".15"/>
+                                <path d="M22.5 22.5 31 31" stroke-width="4"/>
+                                <path d="M9 15a6 6 0 0 1 6-6" opacity=".6"/>
+                            </g>
+                        </svg>
+                    </button>
+                </div>
+                <div class="opz-cn-kind" id="opz-cn-kind" style="display:none">
+                    <button type="button" class="k-complaint" data-kind="complaint">Жалоба</button>
+                    <button type="button" class="k-inspection" data-kind="inspection">Внеплан</button>
+                </div>
+                <div class="opz-cn-status" id="opz-cn-status" hidden></div>
+                <div class="opz-cn-manual-actions"><button class="opz-cn-link" id="opz-cn-manual-toggle" type="button">Ввести дату и контрольный орган вручную</button></div>
+                <div class="opz-cn-manual" id="opz-cn-manual" style="display:none">
+                    <div class="opz-section-title opz-cn-manual-title">Дата и время (любой текст) и контрольный орган</div>
+                    <div class="opz-cn-row">
+                        <input type="text" class="opz-field-input opz-cn-mdate" id="opz-cn-mdate" placeholder="22.12.2026 в 11-15" spellcheck="false">
+                        <button class="opz-field-btn opz-cn-plus" id="opz-cn-madd" type="button" title="Применить">＋</button>
+                    </div>
+                    <div class="opz-cn-owners" id="opz-cn-owners">
+                        ${CN_OWNERS.map((o) => `<button type="button" class="opz-cn-owner" data-owner="${escapeHtml(o)}">${escapeHtml(o)}</button>`).join('')}
+                    </div>
+                </div>
+                <div class="opz-cn-preview" id="opz-cn-preview"></div>
+                <div class="opz-cn-reset"><button class="opz-cn-link" id="opz-cn-reset" type="button">Сбросить черновик</button></div>
+            </div>
+            <div class="opz-cn-right">
+                <div class="opz-cn-title opz-cn-head-fixed">
+                    <span class="opz-cn-title-text">Список уведомлений</span>
+                    <span class="opz-cn-list-status" id="opz-cn-list-status" hidden></span>
+                    <span class="opz-cn-badge" id="opz-cn-count">0</span>
+                </div>
+                <div class="opz-cn-list-scroll"><div id="opz-cn-list"></div></div>
+            </div>
+        `;
     }
 
     // ============ ПРАВКА УВЕДОМЛЕНИЯ ============
@@ -5643,53 +5915,54 @@ ${CN_OWNERS.map((o) => `<button type="button" class="opz-cn-owner" data-owner="$
         const note = it.result ?
               '<div class="opz-cn-edit-note">Рассмотрение и ссылка скрыты, пока указан результат — правка их сохранит.</div>' : '';
         return `
-<div class="opz-cn-edit">
-<div class="opz-cn-edit-row">
-<span class="opz-cn-edit-label">Номер извещения</span>
-<input type="text" class="${cls('notice')}" data-f="notice" value="${escapeHtml(d.notice || '')}" spellcheck="false" placeholder="0148200005426000519 или 519">
-</div>
-<div class="opz-cn-edit-row">
-<span class="opz-cn-edit-label">Предмет</span>
-<textarea class="${taCls('name')}" data-f="name" rows="2" spellcheck="false">${escapeHtml(d.name || '')}</textarea>
-</div>
-<div class="opz-cn-edit-row">
-<span class="opz-cn-edit-label">Доводы</span>
-<textarea class="${taCls('arguments')}" data-f="arguments" rows="2" spellcheck="false">${escapeHtml(d.arguments || '')}</textarea>
-</div>
-<div class="opz-cn-edit-two">
-<div class="opz-cn-edit-row">
-<span class="opz-cn-edit-label">Заказчик</span>
-<input type="text" class="${cls('customer')}" data-f="customer" value="${escapeHtml(d.customer || '')}" spellcheck="false">
-</div>
-<div class="opz-cn-edit-row">
-<span class="opz-cn-edit-label">НМЦК, ₽</span>
-<input type="text" class="${cls('price')}" data-f="price" value="${escapeHtml(d.price || '')}" spellcheck="false" placeholder="439 458 965,00">
-</div>
-</div>
-<div class="opz-cn-edit-two">
-<div class="opz-cn-edit-row">
-<span class="opz-cn-edit-label">Дата и время рассмотрения</span>
-<input type="text" class="${cls('confDate')}" data-f="confDate" value="${escapeHtml(d.confDate || '')}" spellcheck="false" placeholder="22.12.2026 в 11-15">
-</div>
-<div class="opz-cn-edit-row">
-<span class="opz-cn-edit-label">Ссылка на конференцию</span>
-<input type="text" class="${cls('confUrl')}" data-f="confUrl" value="${escapeHtml(d.confUrl || '')}" spellcheck="false" placeholder="https://fas1.trueconf.ru/c/…">
-</div>
-</div>
-<div class="opz-cn-edit-row">
-<span class="opz-cn-edit-label">Контрольный орган</span>
-<input type="text" class="${cls('confOwner')}" data-f="confOwner" value="${escapeHtml(d.confOwner || '')}" spellcheck="false">
-<div class="opz-cn-edit-owners">
-${CN_OWNERS.map((o) => `<button type="button" class="opz-cn-edit-owner${d.confOwner === o ? ' on' : ''}" data-act="edit-owner" data-owner="${escapeHtml(o)}">${escapeHtml(o)}</button>`).join('')}
-</div>
-</div>
-${note}
-<div class="opz-cn-edit-err"${cnInfoErr ? '' : ' hidden'}>${escapeHtml(cnInfoErr)}</div>
-<div class="opz-cn-edit-foot">
-<button type="button" class="opz-cn-edit-save" data-act="edit-save">Сохранить</button>
-<button type="button" class="opz-cn-edit-cancel" data-act="edit-cancel">Отмена</button>
-</div>
-</div>`;
+            <div class="opz-cn-edit">
+                <div class="opz-cn-edit-row">
+                    <span class="opz-cn-edit-label">Номер извещения</span>
+                    <input type="text" class="${cls('notice')}" data-f="notice" value="${escapeHtml(d.notice || '')}" spellcheck="false" placeholder="0148200005426000519 или 519">
+                </div>
+                <div class="opz-cn-edit-row">
+                    <span class="opz-cn-edit-label">Предмет</span>
+                    <textarea class="${taCls('name')}" data-f="name" rows="2" spellcheck="false">${escapeHtml(d.name || '')}</textarea>
+                </div>
+                <div class="opz-cn-edit-row">
+                    <span class="opz-cn-edit-label">Доводы</span>
+                    <textarea class="${taCls('arguments')}" data-f="arguments" rows="2" spellcheck="false">${escapeHtml(d.arguments || '')}</textarea>
+                </div>
+                <div class="opz-cn-edit-two">
+                    <div class="opz-cn-edit-row">
+                        <span class="opz-cn-edit-label">Заказчик</span>
+                        <input type="text" class="${cls('customer')}" data-f="customer" value="${escapeHtml(d.customer || '')}" spellcheck="false">
+                    </div>
+                    <div class="opz-cn-edit-row">
+                        <span class="opz-cn-edit-label">НМЦК, ₽</span>
+                        <input type="text" class="${cls('price')}" data-f="price" value="${escapeHtml(d.price || '')}" spellcheck="false" placeholder="439 458 965,00">
+                    </div>
+                </div>
+                <div class="opz-cn-edit-two">
+                    <div class="opz-cn-edit-row">
+                        <span class="opz-cn-edit-label">Дата и время рассмотрения</span>
+                        <input type="text" class="${cls('confDate')}" data-f="confDate" value="${escapeHtml(d.confDate || '')}" spellcheck="false" placeholder="22.12.2026 в 11-15">
+                    </div>
+                    <div class="opz-cn-edit-row">
+                        <span class="opz-cn-edit-label">Ссылка на конференцию</span>
+                        <input type="text" class="${cls('confUrl')}" data-f="confUrl" value="${escapeHtml(d.confUrl || '')}" spellcheck="false" placeholder="https://fas1.trueconf.ru/c/…">
+                    </div>
+                </div>
+                <div class="opz-cn-edit-row">
+                    <span class="opz-cn-edit-label">Контрольный орган</span>
+                    <input type="text" class="${cls('confOwner')}" data-f="confOwner" value="${escapeHtml(d.confOwner || '')}" spellcheck="false">
+                    <div class="opz-cn-edit-owners">
+                        ${CN_OWNERS.map((o) => `<button type="button" class="opz-cn-edit-owner${d.confOwner === o ? ' on' : ''}" data-act="edit-owner" data-owner="${escapeHtml(o)}">${escapeHtml(o)}</button>`).join('')}
+                    </div>
+                </div>
+                ${note}
+                <div class="opz-cn-edit-err"${cnInfoErr ? '' : ' hidden'}>${escapeHtml(cnInfoErr)}</div>
+                <div class="opz-cn-edit-foot">
+                    <button type="button" class="opz-cn-edit-save" data-act="edit-save">Сохранить</button>
+                    <button type="button" class="opz-cn-edit-cancel" data-act="edit-cancel">Отмена</button>
+                </div>
+            </div>
+        `;
     }
 
     function cnOpenInfoEdit(win, id) {
@@ -5776,13 +6049,33 @@ ${note}
             ['clean', 'Без нарушений', 'neg']
         ];
         const seg = opts.map(([v, label, tone]) =>
-`<button type="button" data-act="result" data-val="${v}" class="${it.result === v ? 'on ' + tone : ''}"${dis}>${label}</button>`
-                    ).join('');
+            `<button type="button" data-act="result" data-val="${v}" class="${it.result === v ? 'on ' + tone : ''}"${dis}>${label}</button>`
+        ).join('');
         let presc;
         if (editing) {
             presc = `<button type="button" class="opz-cn-presc-btn" disabled>${it.prescription ? 'Удалить предп.' : 'Предписание'}</button>`;
         } else if (cnEditing === it.id) {
-            presc = `<span class="opz-cn-presc-edit"><textarea class="opz-cn-presc-ta" data-role="presc" rows="1" spellcheck="false" placeholder="Суть предписания">${escapeHtml(cnPrescDraft)}</textarea><button class="opz-cn-plus" type="button" data-act="presc-add" title="Добавить предписание">✅</button></span>`;
+            presc = `
+                <span class="opz-cn-presc-edit">
+                    <textarea class="opz-field-input opz-cn-presc-ta" data-role="presc" rows="1" spellcheck="false" placeholder="Суть предписания">${escapeHtml(cnPrescDraft)}</textarea>
+                    <button class="opz-field-btn opz-cn-plus" type="button" data-act="presc-add" title="Добавить предписание">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Сохранить / применить">
+                            <g stroke="#15966C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="18" cy="18" r="14" fill="#15966C" fill-opacity=".13"/>
+                                <path d="m10.5 18 5 5L26 12.5" stroke-width="3.5"/>
+                            </g>
+                        </svg>
+                    </button>
+                    <button class="opz-field-btn opz-cn-presc-cancel" type="button" data-act="presc-cancel" title="Отменить ввод (Esc)" aria-label="Отменить ввод предписания">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Закрыть">
+                            <g stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="18" cy="18" r="14" fill="#64748B" fill-opacity=".12"/>
+                                <path d="m12 12 12 12m0-12L12 24" stroke-width="3"/>
+                            </g>
+                        </svg>
+                    </button>
+                </span>
+            `;
         } else if (it.prescription) {
             presc = `<button type="button" class="opz-cn-presc-btn del" data-act="presc-del">Удалить предп.</button>`;
         } else {
@@ -5797,27 +6090,75 @@ ${note}
         const editing = cnEditingInfo === it.id;
         const locked = (it.result || it.prescription || cnEditing === it.id || editing) ? ' locked' : '';
         const confHidden = (it.result && (it.confUrl || it.confDate || it.confOwner)) ?
-`<span class="opz-cn-conf-hidden" title="Рассмотрение и ссылка на конференцию сохранены, уберите результат - они вернутся.">✔️ Рассмотрена</span>` : '';
+            `
+                <span class="opz-cn-conf-hidden" title="Рассмотрение и ссылка на конференцию сохранены, уберите результат - они вернутся.">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Сохранить / применить">
+                        <g stroke="#15966C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="18" cy="18" r="14" fill="#15966C" fill-opacity=".13"/>
+                            <path d="m10.5 18 5 5L26 12.5" stroke-width="3.5"/>
+                        </g>
+                    </svg>
+                    Рассмотрена
+                </span>
+            ` : '';
         const editBtn = editing ?
-`<button type="button" class="opz-cn-mini edit on" data-act="edit-save" title="Сохранить изменения">✅</button>` :
-`<button type="button" class="opz-cn-mini edit" data-act="edit" title="Редактировать уведомление">✏️</button>`;
+            `
+                <button type="button" class="opz-cn-mini edit on" data-act="edit-save" title="Сохранить изменения">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Сохранить / применить">
+                        <g stroke="#15966C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="18" cy="18" r="14" fill="#15966C" fill-opacity=".13"/>
+                            <path d="m10.5 18 5 5L26 12.5" stroke-width="3.5"/>
+                        </g>
+                    </svg>
+                </button>
+            ` :
+            `
+                <button type="button" class="opz-cn-mini edit" data-act="edit" title="Редактировать уведомление">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Редактировать">
+                        <g stroke="#D88A12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m6 23 17-17q2-2 4 0l3 3q2 2 0 4L13 30l-8 1Z" fill="#D88A12" fill-opacity=".2"/>
+                            <path d="m20 9 7 7M6 23l7 7M9.5 26.5 23.5 12.5"/>
+                        </g>
+                    </svg>
+                </button>
+            `;
         const dis = editing ? ' disabled' : '';
         const body = editing ? cnInfoEditHtml(it) : `<div class="opz-cn-text">${cnBuildHtml(it)}</div>`;
         return `
-<div class="opz-cn-card k-${it.kind}${locked}${editing ? ' editing' : ''}" data-id="${escapeHtml(it.id)}">
-<div class="opz-cn-card-top">
-<span class="opz-cn-tag k-${it.kind}">${kindLabel}</span>
-<span class="opz-cn-age">${escapeHtml(age)}</span>
-${confHidden}
-<span class="opz-cn-card-actions">
-${editBtn}
-<button type="button" class="opz-cn-mini" data-act="copy" title="Скопировать"${dis}>Скопировать</button>
-<button type="button" class="opz-cn-mini danger" data-act="del" title="Удалить"${dis}>×</button>
-</span>
-</div>
-${body}
-${cnControlsHtml(it)}
-</div>`;
+            <div class="opz-card opz-cn-card k-${it.kind}${locked}${editing ? ' editing' : ''}" data-id="${escapeHtml(it.id)}">
+                <div class="opz-cn-card-top">
+                    <span class="opz-cn-tag k-${it.kind}">${kindLabel}</span>
+                    <span class="opz-cn-age">${escapeHtml(age)}</span>
+                    ${confHidden}
+                    <span class="opz-cn-card-actions">
+                        ${editBtn}
+                        <button type="button" class="opz-copy-value-btn" data-act="copy" title="Скопировать уведомление"${dis}>
+                            <span class="opz-copy-ico">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Копировать">
+                                    <g stroke="#8056D9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="5" y="4" width="19" height="23" rx="4" fill="#8056D9" fill-opacity=".12"/>
+                                        <rect x="12" y="10" width="19" height="23" rx="4" fill="#EEE5FF"/>
+                                        <path d="M17 17h9m-9 5h9m-9 5h6"/>
+                                    </g>
+                                </svg>
+                            </span>
+                            <span class="opz-copy-txt">Скопировать</span>
+                        </button>
+                        <button type="button" class="opz-cn-mini danger" data-act="del" title="Удалить"${dis}>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Удалить">
+                                <g stroke="#DE5965" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M8 11h20l-1.5 18q-.2 3-3.5 3H13q-3.3 0-3.5-3Z" fill="#DE5965" fill-opacity=".16"/>
+                                    <rect x="5" y="7" width="26" height="5" rx="2.5" fill="#FCE4E7"/>
+                                    <path d="M13 7V5q0-2 2-2h6q2 0 2 2v2M14 17v9m8-9v9"/>
+                                </g>
+                            </svg>
+                        </button>
+                    </span>
+                </div>
+                ${body}
+                ${cnControlsHtml(it)}
+            </div>
+        `;
     }
 
     function cnRenderList(win) {
@@ -6168,6 +6509,12 @@ ${cnControlsHtml(it)}
         });
         right.addEventListener('keydown', (e) => {
             const t = e.target;
+            if (e.key === 'Escape' && !e.isComposing && t.closest('.opz-cn-presc-edit')) {
+                e.preventDefault();
+                e.stopPropagation();
+                cnPrescCancel(win, t.closest('.opz-cn-card').dataset.id);
+                return;
+            }
             if (t.matches('textarea[data-role="presc"]') && e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
                 const card = t.closest('.opz-cn-card');
@@ -6212,6 +6559,7 @@ ${cnControlsHtml(it)}
         if (act === 'edit') return cnOpenInfoEdit(win, id);
         if (act === 'edit-save') return cnSaveInfoEdit(win, id);
         if (act === 'edit-cancel') return cnCancelInfoEdit(win, id);
+        if (act === 'presc-cancel') return cnPrescCancel(win, id);
         if (act === 'edit-owner') {
             cnInfoCollect(card);
             if (cnInfoDraft) cnInfoDraft.confOwner = btn.getAttribute('data-owner');
@@ -6270,6 +6618,14 @@ ${cnControlsHtml(it)}
             cnSave(list);
             cnRenderCard(win, id);
         }
+    }
+
+    function cnPrescCancel(win, id) {
+        if (cnEditing !== id) return;
+        cnEditing = null;
+        cnPrescDraft = '';
+        cnRenderCard(win, id);
+        win.querySelector(`.opz-cn-card[data-id="${CSS.escape(id)}"] [data-act="presc-open"]`)?.focus({ preventScroll: true });
     }
 
     function cnPrescAdd(win, id) {
@@ -6648,11 +7004,13 @@ ${cnControlsHtml(it)}
     }
 
     function grbsLoadingHtml(step) {
-        return `<div class="opz-grbs-load">
-<div class="opz-grbs-spin"></div>
-<div class="opz-grbs-step" id="opz-grbs-step">${escapeHtml(step)}</div>
-<div class="opz-grbs-sub">Фильтрую таблицу одним запросом и собираю сводку. Таблица вернётся в исходное состояние.</div>
-</div>`;
+        return `
+            <div class="opz-grbs-load">
+                <div class="opz-grbs-spin"></div>
+                <div class="opz-grbs-step" id="opz-grbs-step">${escapeHtml(step)}</div>
+                <div class="opz-grbs-sub">Фильтрую таблицу одним запросом и собираю сводку. Таблица вернётся в исходное состояние.</div>
+            </div>
+        `;
     }
 
     function grbsSetStep(win, text) {
@@ -6680,28 +7038,65 @@ ${cnControlsHtml(it)}
 
     function grbsRender(win, blocks, meta) {
         grbsStale = false;
-        let html = `<div class="opz-grbs-bar">
-<span class="opz-grbs-chip k-today">Сегодня <b>${escapeHtml(formatDate(meta.today))}</b></span>
-<span class="opz-grbs-chip k-urgent">+2 р.д. <b>${escapeHtml(formatDate(meta.plus2))}</b></span>
-<span class="opz-grbs-chip k-warn">+7 дн. <b>${escapeHtml(formatDate(meta.plus7))}</b></span>
-<span class="opz-grbs-stale" id="opz-grbs-stale" hidden>Праздники изменены - обновите сводку</span>
-<span class="opz-grbs-actions">
-<button class="opz-grbs-holidays" id="opz-grbs-holidays" type="button" title="Праздничные даты - официальные и добавленные вручную">📅 Праздники</button>
-<button class="opz-grbs-refresh" id="opz-grbs-refresh" type="button" title="Пересобрать сводку">🔄 Обновить</button>
-</span>
-</div>
-<div class="opz-grbs-note-holidays" id="opz-grbs-holiday-note"></div>
-<div class="opz-grbs-scroll">`;
+        let html = `
+            <div class="opz-grbs-bar">
+                <span class="opz-grbs-chip k-today">Сегодня <b>${escapeHtml(formatDate(meta.today))}</b></span>
+                <span class="opz-grbs-chip k-urgent">+2 р.д. <b>${escapeHtml(formatDate(meta.plus2))}</b></span>
+                <span class="opz-grbs-chip k-warn">+7 дн. <b>${escapeHtml(formatDate(meta.plus7))}</b></span>
+                <span class="opz-grbs-stale" id="opz-grbs-stale" hidden>Праздники изменены - обновите сводку</span>
+                <span class="opz-grbs-actions">
+                    <button class="opz-action-btn opz-grbs-holidays" id="opz-grbs-holidays" type="button" title="Праздничные даты - официальные и добавленные вручную">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Календарь">
+                            <g stroke="#0897B1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="4" y="7" width="28" height="25" rx="4" fill="#0897B1" fill-opacity=".13"/>
+                                <path d="M4 14h28V11q0-4-4-4H8q-4 0-4 4Z" fill="#0897B1" fill-opacity=".22"/>
+                                <path d="M11 4v6m14-6v6"/>
+                                <circle cx="11" cy="20" r="1.2" fill="#0897B1" stroke="none"/>
+                                <circle cx="11" cy="26" r="1.2" fill="#0897B1" stroke="none"/>
+                                <circle cx="18" cy="20" r="1.2" fill="#0897B1" stroke="none"/>
+                                <circle cx="18" cy="26" r="1.2" fill="#0897B1" stroke="none"/>
+                                <circle cx="25" cy="20" r="1.2" fill="#0897B1" stroke="none"/>
+                                <circle cx="25" cy="26" r="1.2" fill="#0897B1" stroke="none"/>
+                            </g>
+                        </svg>
+                        Праздники
+                    </button>
+                    <button class="opz-action-btn opz-grbs-refresh" id="opz-grbs-refresh" type="button" title="Пересобрать сводку">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Обновить">
+                            <g stroke="#159D87" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M5 15A13 13 0 0 1 29 11l2 4M31 21A13 13 0 0 1 7 25l-2-4" stroke-width="3"/>
+                                <path d="M23 15h8V7M13 21H5v8" stroke-width="2.5"/>
+                                <circle cx="18" cy="18" r="7" fill="#159D87" fill-opacity=".1" stroke="none"/>
+                            </g>
+                        </svg>
+                        Обновить
+                    </button>
+                </span>
+            </div>
+            <div class="opz-grbs-note-holidays" id="opz-grbs-holiday-note"></div>
+            <div class="opz-grbs-scroll">
+        `;
         if (meta.rows >= 100) {
             html += `<div class="opz-grbs-note">Получено 100 строк - это предел страницы. Если закупок больше, часть могла не попасть в сводку.</div>`;
         }
         blocks.forEach((b, i) => {
-            html += `<div class="opz-grbs-block k-${b.kind}">
-<div class="opz-grbs-body" contenteditable="true" spellcheck="false">${b.html}</div>
-<div class="opz-grbs-head">
-<button class="opz-grbs-copy" type="button" data-idx="${i}" title="Скопировать">Скопировать</button>
-</div>
-</div>`;
+            html += `
+                <div class="opz-grbs-block k-${b.kind}">
+                    <div class="opz-grbs-body" contenteditable="true" spellcheck="false">${b.html}</div>
+                    <div class="opz-grbs-head">
+                        <button class="opz-grbs-copy" type="button" data-idx="${i}" title="Скопировать">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Копировать">
+                                <g stroke="#8056D9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="5" y="4" width="19" height="23" rx="4" fill="#8056D9" fill-opacity=".12"/>
+                                    <rect x="12" y="10" width="19" height="23" rx="4" fill="#EEE5FF"/>
+                                    <path d="M17 17h9m-9 5h9m-9 5h6"/>
+                                </g>
+                            </svg>
+                            Скопировать
+                        </button>
+                    </div>
+                </div>
+            `;
         });
         html += '</div>';
         win.querySelector('.opz-window-content').innerHTML = html;
@@ -6945,7 +7340,18 @@ ${cnControlsHtml(it)}
         return Array.from(set).filter((td) => !isProtocolCommissionCell(td));
     }
     function checkoLinkHtml(cls, title) {
-        return `<a class="${cls}" href="${CHECKO_URL}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(title || 'Открыть checko.ru в новой вкладке')}">🔎 Чекко</a>`;
+        return `
+            <a class="${cls}" href="${CHECKO_URL}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(title || 'Открыть checko.ru в новой вкладке')}">
+                <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Поиск">
+                    <g stroke="#3979DE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="15" cy="15" r="10" fill="#3979DE" fill-opacity=".15"/>
+                        <path d="M22.5 22.5 31 31" stroke-width="4"/>
+                        <path d="M9 15a6 6 0 0 1 6-6" opacity=".6"/>
+                    </g>
+                </svg>
+                Чекко
+            </a>
+        `.trim();
     }
     function attachCheckoButton(td) {
         if (!td || td.querySelector('.opz-checko-wrap')) return;
@@ -6972,7 +7378,6 @@ ${cnControlsHtml(it)}
     // Селектор ячейки участника — общий с Чекко: opzSupplierCells().
     const ND_FORM_STOP  = new Set(['ооо','оао','зао','пао','ао','ано','ип','кфх','нао','тсж','фгуп','гуп','муп','гбу','мбу','мау','мку','чоо','чооп']);
     const ND_REG_LABEL  = { fas: 'ФАС России', spb: 'Закупки СПб' };
-    const ND_TYPE_LABEL = { red: 'Обнаружен ИНН', yin: 'Обнаружен ИНН (СПб)', yn: 'По наименованию' };
     const ND_TYPE_RANK  = { red: 0, yin: 1, yn: 2 };
 
 
@@ -7051,11 +7456,16 @@ ${cnControlsHtml(it)}
 
         const groups = new Map();
         for (const { rec, type } of picked) {
-            const key = [rec.registry, rec._inn, ndNameKey(rec.organization), rec.document || '', rec.subject || ''].join('\u0001');
+            const regulation = ndClean(rec.regulation, '').replace(/^№\s*/, '');
+            const decision = ndClean(rec.decision_number, '');
+            const authority = ndClean(rec.authority, '');
+            const key = [rec.registry, rec._inn, ndNameKey(rec.organization), rec.document || '', rec.subject || '',
+                         regulation, decision, authority].join('\u0001');
             let g = groups.get(key);
             if (!g) {
                 g = { organization: rec.organization, inn: rec._inn, registry: rec.registry,
-                     document: rec.document, subject: rec.subject, numbers: [], _set: new Set(), type };
+                     document: rec.document, subject: rec.subject, regulation, decision, authority,
+                     numbers: [], _set: new Set(), type };
                 groups.set(key, g);
             }
             for (const n of rec.numbers || []) {
@@ -7176,7 +7586,18 @@ ${cnControlsHtml(it)}
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'opz-nd-badge ' + (matches.some(m => m.type === 'red') ? 'opz-nd-badge--red' : 'opz-nd-badge--yellow');
-            btn.textContent = '⚠ Недостоверка · ' + matches.length;
+            btn.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Недостоверные сведения">
+                    <g stroke="#D88A12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="3" width="23" height="29" rx="4" fill="#D88A12" fill-opacity=".13"/>
+                        <path d="M10 10h11M10 15h11M10 20h5M10 25h3"/>
+                        <path d="M22 17Q24 14 26 17L34 29Q36 33 31 33H17Q12 33 14 29Z" fill="#FFF0CF"/>
+                        <path d="M24 22v4" stroke-width="2.6"/>
+                        <circle cx="24" cy="29.5" r="1.3" fill="#D88A12" stroke="none"/>
+                    </g>
+                </svg>
+                Недостоверка · ${matches.length}
+            `;
             btn.title = 'Найдены недостоверные сведения (ФАС/СПб)';
             btn.addEventListener('click', () => ndOpenWindow(p));
             wrap.appendChild(btn);
@@ -7195,28 +7616,44 @@ ${cnControlsHtml(it)}
     const ND_FAS_URL = 'https://fas.gov.ru/pages/reestr_kompanij_nedostoverno';
     const ND_SPB_URL = 'https://gz-spb.ru/content/3279/inaccurate-info';
     const ND_SOURCES_HTML = `<div class="opz-nd-sources">Данные собраны из реестров недостоверных сведений ` +
-`<a href="${ND_FAS_URL}" target="_blank" rel="noopener noreferrer">ФАС России</a> и ` +
-`<a href="${ND_SPB_URL}" target="_blank" rel="noopener noreferrer">Закупки Петербурга</a>.</div>`;
+        `<a href="${ND_FAS_URL}" target="_blank" rel="noopener noreferrer">ФАС России</a> и ` +
+        `<a href="${ND_SPB_URL}" target="_blank" rel="noopener noreferrer">Закупки Петербурга</a>.</div>`;
     function ndWindowHtml() {
-        return `<div class="opz-nd-body">
-<div class="opz-nd-left">
-<div class="opz-nd-toolbar">
-<span class="opz-nd-fresh" id="opz-nd-fresh"></span>
-<button class="opz-nd-refresh" id="opz-nd-refresh" type="button" title="Принудительно проверить и обновить кэш реестра">🔄 Обновить</button>
-</div>
-${ND_SOURCES_HTML}
-<div class="opz-nd-cards" id="opz-nd-cards"></div>
-</div>
-<div class="opz-nd-right" id="opz-nd-right"></div>
-</div>`;
+        return `
+            <div class="opz-nd-body">
+                <div class="opz-nd-left">
+                    <div class="opz-nd-toolbar">
+                        <span class="opz-nd-fresh" id="opz-nd-fresh"></span>
+                        <button class="opz-action-btn opz-nd-refresh" id="opz-nd-refresh" type="button" title="Принудительно проверить и обновить кэш реестра">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Обновить">
+                                <g stroke="#159D87" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M5 15A13 13 0 0 1 29 11l2 4M31 21A13 13 0 0 1 7 25l-2-4" stroke-width="3"/>
+                                    <path d="M23 15h8V7M13 21H5v8" stroke-width="2.5"/>
+                                    <circle cx="18" cy="18" r="7" fill="#159D87" fill-opacity=".1" stroke="none"/>
+                                </g>
+                            </svg>
+                            Обновить
+                        </button>
+                    </div>
+                    ${ND_SOURCES_HTML}
+                    <div class="opz-nd-cards" id="opz-nd-cards"></div>
+                </div>
+                <div class="opz-nd-right" id="opz-nd-right"></div>
+            </div>
+        `;
     }
 
     function ndBindWindow() {
         const win = ndState.win;
         if (!win) return;
         const btn = win.querySelector('#opz-nd-refresh');
+        let resetTimer;
         if (btn) btn.addEventListener('click', async () => {
+            clearTimeout(resetTimer);
+            delete btn.dataset.result;
             await ndEnsureData(true);
+            btn.dataset.result = ndState.error ? 'error' : 'success';
+            resetTimer = setTimeout(() => { delete btn.dataset.result; }, 1200);
             if (ndState.error && ndState.data) notifyClippy('cached');
         });
     }
@@ -7227,10 +7664,8 @@ ${ND_SOURCES_HTML}
         const fresh = win.querySelector('#opz-nd-fresh');
         const btn = win.querySelector('#opz-nd-refresh');
         if (!fresh) return;
-        let t = ndState.data ? ('Обновлено ' + ndFmtVersion(ndState.data.version) + ' · ' + ndState.data.total + ' записей') : 'нет данных';
-        if (ndState.updating) t += ' · обновление…';
-        else if (ndState.error) t += ' · ⚠ ' + ndState.error;
-        fresh.textContent = t;
+        fresh.textContent = ndState.data ? ('Обновлено ' + ndFmtVersion(ndState.data.version) + ' · ' + ndState.data.total + ' зап.') : 'нет данных';
+        fresh.title = ndState.error || '';
         if (btn) btn.disabled = ndState.updating;
     }
 
@@ -7251,10 +7686,13 @@ ${ND_SOURCES_HTML}
         }
         matches.forEach((m, i) => {
             const card = document.createElement('div');
-            card.className = 'opz-nd-card ' + (m.type === 'red' ? 'opz-nd-card--red' : 'opz-nd-card--yellow');
-            card.innerHTML = `<div class="opz-nd-card-name">${escapeHtml(m.organization)}</div>
-            <div class="opz-nd-card-meta">ИНН ${escapeHtml(m.inn || '—')} · ${escapeHtml(ND_REG_LABEL[m.registry] || m.registry)}</div>
-            <div class="opz-nd-card-type">${escapeHtml(ND_TYPE_LABEL[m.type])}</div>`;
+            card.className = 'opz-card opz-nd-card ' + ndTone(m);
+            card.innerHTML = `
+                <div class="opz-nd-card-name">${escapeHtml(ndClean(m.organization))}</div>
+                <div class="opz-nd-card-meta">ИНН ${escapeHtml(ndClean(m.inn))}</div>
+                <div class="opz-nd-card-meta">${escapeHtml(ND_REG_LABEL[m.registry] || m.registry)}${m.regulation ? ' · ПП РФ № ' + escapeHtml(m.regulation) : ''}</div>
+                ${ndMatchBadge(m)}
+            `;
             card.addEventListener('click', () => ndSelectCard(i));
             cards.appendChild(card);
         });
@@ -7273,9 +7711,18 @@ ${ND_SOURCES_HTML}
         return `<div class="opz-nd-field"><div class="opz-nd-label">${escapeHtml(label)}</div><div class="opz-nd-value">${valueHtml}</div></div>`;
     }
 
-    function ndClean(v) {
+    function ndTone(m) {
+        return m.type === 'red' ? 'opz-nd-red' : 'opz-nd-yellow';
+    }
+
+    function ndMatchBadge(m) {
+        const label = m.type === 'yn' ? 'Совпадение по наименованию' : 'Совпадение по ИНН';
+        return `<span class="opz-nd-match">${label}</span>`;
+    }
+
+    function ndClean(v, fallback = '—') {
         const s = String(v ?? '').trim();
-        return (s && s !== '-') ? s : '—';
+        return (s && s !== '-' && s !== '—') ? s : fallback;
     }
 
     function ndRenderDetails(m) {
@@ -7293,14 +7740,49 @@ ${ND_SOURCES_HTML}
             }).join('');
         } else numsHtml = '—';
 
-        right.innerHTML =
-            ndField('Наименование', escapeHtml(ndClean(m.organization))) +
-            ndField('ИНН', escapeHtml(ndClean(m.inn)) + ' ' + checkoLinkHtml('opz-nd-checko')) +
-            ndField('Реестр', escapeHtml(ND_REG_LABEL[m.registry] || m.registry)) +
-            ndField('Способ обнаружения', escapeHtml(ND_TYPE_LABEL[m.type])) +
-            ndField('Реквизиты договора', escapeHtml(ndClean(m.document))) +
-            ndField('Предмет договора', escapeHtml(ndClean(m.subject))) +
-            ndField('Предоставил в закупках', numsHtml);
+        right.innerHTML = `
+            <div class="opz-nd-org ${ndTone(m)}">
+                <div class="opz-nd-card-name">${escapeHtml(ndClean(m.organization))}</div>
+                <div class="opz-nd-inn">ИНН ${escapeHtml(ndClean(m.inn))}
+                    ${m.inn ? `
+                        <button type="button" class="opz-copy-value-btn" title="Скопировать ИНН" aria-label="Скопировать ИНН">
+                            <span class="opz-copy-txt">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 36 36" fill="none" role="img" aria-label="Копировать">
+                                    <g stroke="#8056D9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="5" y="4" width="19" height="23" rx="4" fill="#8056D9" fill-opacity=".12"/>
+                                        <rect x="12" y="10" width="19" height="23" rx="4" fill="#EEE5FF"/>
+                                        <path d="M17 17h9m-9 5h9m-9 5h6"/>
+                                    </g>
+                                </svg>
+                                Скопировать
+                            </span>
+                        </button>
+                    ` : ''}
+                    ${checkoLinkHtml('opz-nd-checko')}
+                </div>
+                ${ndMatchBadge(m)}
+            </div>
+            <div class="opz-card opz-nd-section">
+                <div class="opz-nd-heading">Сведения из реестра</div>
+                <div class="opz-nd-row">
+                    ${ndField('Реестр', escapeHtml(ND_REG_LABEL[m.registry] || m.registry))}
+                    ${m.regulation ? ndField('ПП РФ', '№ ' + escapeHtml(m.regulation)) : ''}
+                </div>
+                ${m.decision ? ndField('Решение', escapeHtml(m.decision)) : ''}
+                ${m.authority ? ndField('Орган, принявший решение', escapeHtml(m.authority)) : ''}
+            </div>
+            <div class="opz-card opz-nd-section">
+                <div class="opz-nd-heading">Договор</div>
+                ${ndField('Реквизиты договора', escapeHtml(ndClean(m.document)))}
+                ${ndField('Предмет договора', escapeHtml(ndClean(m.subject)))}
+                ${ndField('Предоставил в закупках', numsHtml)}
+            </div>
+        `;
+        const copy = right.querySelector('.opz-copy-value-btn');
+        if (copy) copy.addEventListener('click', async () => {
+            const ok = await opzCopyPlainText(m.inn);
+            showCopyResult(copy, ok);
+        });
         right.scrollTop = 0;
     }
 
@@ -7317,21 +7799,28 @@ ${ND_SOURCES_HTML}
     function initPanel() {
         migrateStoredPurchaseNames();
         createPanel();
-        applyUpgradeCss();
-        applyFontSize();
+        watchPanelSettings();
         renderInfo();
+        ensureApp504Enhancements();
+    }
+
+    function applyClippy() {
         try {
+            if (settings.clippyEnabled === false) {
+                PetrovichClippy.stop(pageWin);
+                return;
+            }
+            injectStyles('opz-clippy-css', 'opzClippyCss');
+            // Закреплённая версия модуля ещё вызывает injectStyles с тем же id.
             PetrovichClippy.init({ injectStyles, pageWin });
         } catch (error) {
             console.warn('[PetrovichAI] Скрепыш не запущен', error);
         }
-        ensureApp504Enhancements();
     }
 
     function onTableNavChange() {
         updatePanelVisibility();
         applyUpgradeCss();
-        applyFontSize();
         if (!isTablePage()) return;
         autoSetTableSize100('nav');
     }
@@ -7380,2536 +7869,9 @@ ${ND_SOURCES_HTML}
         } catch (e) {}
 
         // При запуске через @require метаданные Tampermonkey относятся к DEV.
-        const SCRIPT_VERSION = '0.3.7';
+        const SCRIPT_VERSION = '0.3.8';
         console.info(`Петрович v${SCRIPT_VERSION} успешно загружен.`);
     }
 
-    // ============ ВСТРОЕННЫЕ РЕСУРСЫ ============
-
-    const MAIN_CSS = `
-/* === 01. Общие переменные === */
-
-:root {
-    --opz-shadow-color: #4b4b4b;
-    --opz-border-color: #e0e2e7;
-    --opz-warning: #b26a00;
-    --opz-success: #4caf50;
-    --opz-accent: #00a1f4;
-    --opz-color-bg: #fff;
-    --opz-bg-title: #eff0f2;
-    --opz-petrovich-btn-bg: #0077ff;
-    --opz-border-radius-1: 10px;
-    --opz-border-radius-2: 5px;
-    --opz-border-base: solid 1px var(--opz-border-color);
-    --opz-font-color-main: #000;
-    --opz-font-color-hint: #9aa0a6;
-    --opz-font-color-btn: #fff;
-}
-
-/* === 02. Панель и настройки === */
-#opz-panel {
-    position: fixed;
-    top: 5px;
-    right: 0;
-    width: 220px;
-    z-index: 2147483645;
-    display: flex;
-    flex-direction: column;
-    font:
-        13px/1.4 -apple-system,
-        BlinkMacSystemFont,
-        "Segoe UI",
-        Roboto,
-        Arial,
-        sans-serif;
-    pointer-events: none;
-    transition: transform 0.3s ease;
-}
-#opz-panel > * {
-    pointer-events: auto;
-}
-#opz-panel.opz-panel-auto-hide {
-    transform: translateX(calc(100% - 155px));
-}
-
-#opz-panel-menu {
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 3px;
-    padding: 5px;
-    border-style: solid;
-    border-color: var(--opz-border-color);
-    border-top-width: 1px;
-    border-left-width: 1px;
-    border-bottom-width: 0;
-    border-right-width: 0;
-    border-radius: 10px 0 0 0;
-    background: var(--opz-bg-title);
-    align-items: center;
-    align-content: flex-start;
-    justify-content: center;
-}
-
-.opz-menu-btn {
-    padding: 2px 4px;
-    min-width: 26px;
-    border: 1px solid rgb(224 226 231);
-    border-radius: var(--opz-border-radius-2);
-    background: #ffffff;
-    color: #20455b !important;
-    font: inherit;
-    font-size: 14px;
-    flex: 0 0 auto;
-    cursor: pointer;
-    transition: transform 0.12s;
-    white-space: nowrap;
-    margin: 0;
-}
-.opz-menu-btn:disabled {
-    opacity: 0.55;
-    cursor: wait;
-}
-
-#opz-panel-settings {
-    padding: 2px 6px;
-    border-radius: var(--opz-border-radius-2);
-    font-size: 14px;
-}
-
-#opz-panel-settings-popup {
-    position: absolute;
-    top: 0px;
-    right: 223px;
-    width: max-content;
-    border-radius: 10px;
-    background: var(--opz-color-bg);
-    border: var(--opz-border-base);
-    display: none;
-    z-index: 2;
-}
-#opz-panel-settings-popup.open {
-    display: block;
-}
-.opz-setting-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    border: var(--opz-border-base);
-    margin: 5px;
-    border-radius: var(--opz-border-radius-2);
-    padding: 5px;
-    font-size: 12px;
-}
-.opz-setting-row label {
-    flex: 1;
-}
-.opz-setting-row input[type="range"] {
-    width: 90px;
-    cursor: pointer;
-    padding: 6px 0;
-    flex-shrink: 0;
-}
-#opz-fontsize-val {
-    border-radius: var(--opz-border-radius-2);
-    background: #eaf6fd;
-    padding: 1px 4px;
-}
-
-/* === 03. Сводка закупок === */
-.opz-info-row a.opz-rm-link {
-    background: #c10a1a;
-    font-size: 12px;
-}
-
-#opz-panel-info {
-    max-height: calc(100vh - 220px);
-    overflow-y: auto;
-    padding: 2px 5px;
-    border-style: solid;
-    border-color: var(--opz-border-color);
-    border-top-width: 0;
-    border-bottom-width: 1px;
-    border-left-width: 1px;
-    border-right-width: 0;
-    border-radius: 0 0 0 10px;
-    background: var(--opz-color-bg);
-}
-.opz-info-updated {
-    right: 5px;
-    position: absolute;
-    font-size: 10px;
-    cursor: default;
-}
-.opz-info-section {
-    margin-bottom: 5px;
-}
-.opz-info-section:last-child {
-    margin-bottom: 0;
-}
-.opz-info-section-title {
-    font-weight: 700;
-    margin-bottom: 4px;
-    cursor: default;
-}
-.opz-info-row {
-    font-size: 12px;
-    margin-bottom: 5px;
-    word-wrap: break-word;
-    word-break: break-word;
-}
-.opz-info-row a {
-    color: var(--opz-font-color-btn);
-    background: var(--opz-accent);
-    padding: 1px 3px 2px 3px;
-    border-radius: 4px;
-    text-decoration: none;
-}
-.opz-info-row b {
-    color: var(--opz-font-color-btn);
-}
-.opz-remaining {
-    font-weight: 600;
-    font-size: 11px;
-    cursor: default;
-}
-.opz-remaining.urgent {
-    color: #ff0000;
-    cursor: default;
-}
-.opz-remaining.normal {
-    color: var(--opz-success);
-}
-.opz-info-empty {
-    font-size: 11px;
-    text-align: center;
-    align-content: center;
-}
-.opz-marker {
-    display: inline-block;
-    padding: 2px;
-    border-radius: 4px;
-    font-size: 11px;
-}
-.opz-marker-sign {
-    background: #ffd83a;
-    cursor: default;
-    border: 1px solid #bfa129;
-}
-.opz-marker-pub {
-    background: var(--opz-success);
-    cursor: default;
-}
-
-/* === 04. Окна и общие состояния кнопок === */
-.opz-message {
-    padding: 20px;
-}
-.opz-warning {
-    color: var(--opz-warning);
-}
-.opz-error {
-    color: red;
-}
-
-.opz-window {
-    position: fixed;
-    right: 300px;
-    left: auto;
-    top: 130px;
-    width: 420px;
-    height: auto;
-    min-width: 420px;
-    min-height: 110px;
-    z-index: 2147483646;
-    display: none;
-    flex-direction: column;
-    overflow: hidden;
-    resize: both;
-    border-radius: 15px;
-    border: var(--opz-border-base);
-    background: var(--opz-color-bg);
-    font-size: 12px;
-    font-family: system-ui;
-    line-height: 1.45;
-}
-.opz-window.open {
-    display: flex;
-}
-
-.opz-window-header {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 2px 10px;
-    cursor: move;
-}
-.opz-window-title {
-    font-weight: 500;
-    font-size: 14px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.opz-window-close {
-    min-width: 5px;
-    margin: 4px 0 0 0;
-    width: 12px;
-    height: 12px;
-    display: flex;
-    align-items: center;
-    border: 0;
-    border-radius: var(--opz-border-radius-2);
-    color: #2c2d2e !important;
-    font-size: 25px;
-    padding: 5px;
-    cursor: pointer;
-    background: 0;
-}
-.opz-window-close:hover {
-    background-color: #ebecf0;
-}
-
-.opz-window-content {
-    flex: 1 1 auto;
-    overflow: auto;
-    overflow-x: hidden;
-    outline: none;
-    white-space: normal;
-    overflow-wrap: break-word;
-    word-break: break-word;
-    padding: 0 5px 5px 5px;
-}
-.opz-window-content--push {
-    padding: 0 7px 7px 7px;
-}
-
-.opz-window-footer {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 7px 7px 7px;
-}
-.opz-window-footer[hidden] {
-    display: none;
-}
-.opz-window-copy {
-    min-width: 10px;
-    padding: 4px;
-    width: 100%;
-    display: inline-flex;
-    justify-content: center;
-    border: 0;
-    border-radius: var(--opz-border-radius-2);
-    font-weight: 500;
-    font-family: inherit;
-    font-size: 12px;
-    cursor: pointer;
-    background: var(--opz-petrovich-btn-bg);
-    transition:
-        transform 0.12s,
-        background 0.12s;
-}
-
-.opz-hc-clear:disabled,
-.opz-window-copy:disabled,
-.opz-menu-btn.opz-menu-btn--active:disabled {
-    opacity: 0.5;
-    cursor: default;
-    transform: none;
-    background: #9aa0a6;
-    box-shadow: none;
-}
-
-.opz-calc-copy-type.copied,
-.opz-window-copy.copied,
-.opz-push-copy.copied,
-.opz-cn-mini.copied,
-.opz-percent-result.opz-copied {
-    background: var(--opz-success);
-}
-
-.opz-calc-btn:hover,
-.opz-hc-undo:hover,
-.opz-menu-btn.opz-menu-btn--active:hover,
-.opz-hc-add:hover,
-.opz-hc-btn:hover,
-.opz-cn-plus:hover,
-.opz-grbs-refresh:hover,
-.opz-grbs-holidays:hover,
-.opz-window-copy:hover,
-.opz-push-copy:hover,
-.opz-menu-btn:hover,
-.opz-calc-copy-type:hover,
-.opz-cn-link:hover,
-.opz-cn-mini:hover,
-.opz-cn-mini.danger:hover,
-.opz-info-row a:hover,
-.opz-percent-result:hover,
-.opz-grbs-copy:hover,
-.opz-rj-main button:hover {
-    filter: brightness(0.9);
-}
-
-.opz-calc-btn:active,
-.opz-hc-btn:active,
-.opz-registry-btn:active,
-.opz-cn-mini.danger:active,
-.opz-cn-plus:active,
-.opz-grbs-refresh:active,
-.opz-grbs-holidays:active,
-.opz-window-copy:active,
-.opz-push-copy:active,
-.opz-window-close:active,
-.opz-menu-btn:active,
-.opz-cn-link:active,
-.opz-grbs-copy:active,
-.opz-rj-main button:active {
-    box-shadow: inset 0px 0px 6px -2px var(--opz-shadow-color);
-}
-
-.opz-registry-btn:hover,
-a.opz-registry-btn:active,
-a.opz-registry-btn:hover,
-a.opz-registry-btn:focus {
-    filter: brightness(0.9);
-    color: black;
-    text-decoration: none;
-}
-
-/* === 05. ОПЗ === */
-#opz-opz-window .opz-window-content {
-    border: var(--opz-border-base);
-    border-radius: var(--opz-border-radius-1);
-    margin: 0 5px 5px 5px;
-    padding: 5px;
-}
-#opz-opz-window .opz-window-content:focus {
-    box-shadow: inset 0 0 0 2px rgb(204 228 255);
-}
-#opz-opz-window {
-    background: var(--opz-color-bg);
-}
-
-/* === 06. Отправка ОПЗ === */
-#opz-push-window .opz-window-content {
-    border: var(--opz-border-base);
-    border-radius: var(--opz-border-radius-1);
-    margin: 0 5px 5px 5px;
-}
-#opz-push-window {
-    background: var(--opz-color-bg);
-}
-
-/* === 07. Протокол === */
-.opz-push-layout {
-    display: flex;
-    flex-direction: column;
-}
-.opz-push-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 12px;
-    table-layout: fixed;
-}
-.opz-push-table th,
-.opz-push-table td {
-    padding: 4px;
-    vertical-align: middle;
-    text-align: left;
-}
-.opz-push-table th {
-    font-weight: 500;
-    position: sticky;
-    top: 0;
-    font-size: 11px;
-    z-index: 1;
-}
-.opz-push-table th.col-purchase,
-.opz-push-table td.col-purchase {
-    width: 55%;
-    word-break: break-word;
-}
-.opz-push-table th.col-cb,
-.opz-push-table td.col-cb {
-    width: 7.5%;
-    text-align: center;
-    align-content: center;
-}
-.opz-rj-options input[type="checkbox"],
-.opz-setting-row input[type="checkbox"],
-.opz-push-table input[type="checkbox"] {
-    border: 2px solid var(--opz-accent);
-    border-radius: 10px;
-    box-shadow: inset 0 0 0 2px #1e8cc5;
-    width: 17px;
-    height: 17px;
-    cursor: pointer;
-}
-
-.opz-push-footer {
-    margin-top: 5px;
-}
-.opz-push-message {
-    padding: 4px 8px;
-    margin: 5px 0 0 0;
-    border-radius: var(--opz-border-radius-2);
-    background: #eaf6fd;
-    white-space: pre-wrap;
-    word-break: break-word;
-}
-
-.opz-push-section td {
-    background: rgb(239 240 242);
-    font-weight: 500;
-    font-size: 12px;
-    padding: 2px 5px !important;
-    border-radius: var(--opz-border-radius-2);
-}
-.opz-push-badge {
-    display: inline-block;
-    padding: 1px 7px;
-    margin-left: 6px;
-    float: right;
-    border-radius: var(--opz-border-radius-2);
-    background: rgb(0 197 42 / 20%);
-    color: #067d00;
-    font-size: 10px;
-    font-weight: 700;
-    font-family: inherit;
-    vertical-align: middle;
-}
-
-/* === 09. Калькулятор процентов === */
-.opz-percent-widget {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    margin-left: 7px;
-    vertical-align: middle;
-    align-items: baseline;
-}
-.opz-percent-select {
-    padding: 6px !important;
-    border-radius: var(--opz-border-radius-2);
-    cursor: pointer;
-    background: none;
-}
-.opz-percent-eq {
-    font-weight: 700;
-    margin-top: 3px;
-}
-.opz-percent-result {
-    cursor: pointer;
-    background: #d4d3d3;
-    padding: 3px 8px;
-    border-radius: var(--opz-border-radius-2);
-}
-.opz-calc-badge {
-    float: right;
-    padding: 0 6px;
-    border-radius: var(--opz-border-radius-2);
-    background: rgba(0, 161, 244, 0.28);
-}
-
-/* === 10. Подсветка номеров извещений === */
-.opz-hl-prefix {
-    background: #4949494f;
-    padding: 1px 3px;
-    border-radius: var(--opz-border-radius-2);
-    text-decoration: none;
-}
-.opz-hl-year {
-    background: #ff8888;
-    padding: 1px 3px;
-    border-radius: var(--opz-border-radius-2);
-    text-decoration: none;
-}
-.opz-hl-seq {
-    background: #acdaf3;
-    padding: 1px 3px;
-    border-radius: var(--opz-border-radius-2);
-    text-decoration: none;
-}
-
-/* === 11. Калькулятор сроков === */
-#opz-calc-reset-days {
-    width: 100%;
-    box-sizing: inherit;
-}
-.opz-stage-name {
-    background: #ecf8ff;
-    border-radius: var(--opz-border-radius-2);
-    padding: 2px 6px;
-}
-.opz-calc-tag {
-    background: #acdaf3;
-    padding: 0 4px 2px;
-    border-radius: var(--opz-border-radius-2);
-}
-
-#opz-calc-window {
-    width: 980px;
-    height: 795px;
-    min-width: 980px;
-    min-height: 795px;
-}
-#opz-calc-window .opz-window-content {
-    display: flex;
-    flex-direction: row;
-    padding: 5px;
-    overflow: hidden;
-    gap: 5px;
-}
-.opz-calc-left {
-    flex: 0 0 410px;
-    max-width: 410px;
-    overflow-y: auto;
-    padding: 7px;
-    border: var(--opz-border-base);
-    border-radius: var(--opz-border-radius-1);
-    scrollbar-width: thin;
-    box-sizing: border-box;
-    min-height: 0;
-}
-.opz-calc-right {
-    flex: 1 1 auto;
-    overflow-y: auto;
-    padding: 7px;
-    border: var(--opz-border-base);
-    border-radius: var(--opz-border-radius-1);
-    scrollbar-width: thin;
-    box-sizing: border-box;
-    min-height: 0;
-}
-.opz-calc-date-row {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px;
-    background: var(--opz-bg-title);
-    border-radius: var(--opz-border-radius-2);
-    margin-bottom: 5px;
-}
-.opz-calc-date-row label {
-    font-weight: 600;
-    font-size: 12px;
-    white-space: nowrap;
-}
-.opz-calc-date-input {
-    flex: 1;
-    min-width: 90px;
-    padding: 1px;
-    border: 2px solid #479dff;
-    border-radius: var(--opz-border-radius-2);
-    text-align: center;
-    font-weight: 500;
-    font-size: 13px;
-}
-#opz-calc-reset-date,
-#opz-calc-holidays-btn {
-    font-size: 12px;
-    font-family: inherit;
-    font-weight: 600;
-}
-.opz-calc-btn {
-    padding: 2px 5px 3px 5px;
-    border: 0 !important;
-    border-radius: var(--opz-border-radius-2);
-    min-width: 50px;
-    background: var(--opz-petrovich-btn-bg);
-    font-size: 14px;
-    cursor: pointer;
-    white-space: nowrap;
-}
-.opz-calc-section-title {
-    font-weight: 700;
-    font-family: inherit;
-    font-size: 13px;
-    margin: 6px 0 0 0;
-    padding: 5px 0;
-    background: rgb(239 240 242);
-    border-radius: var(--opz-border-radius-2);
-    text-align: center;
-}
-.opz-calc-type {
-    margin-top: 3px;
-    padding: 3px;
-    border: 1px solid rgb(224 226 231);
-    border-radius: var(--opz-border-radius-2);
-}
-.opz-calc-type-title {
-    font-weight: 700;
-    margin-bottom: 4px;
-    display: flex;
-    align-items: center;
-    padding: 0 5px;
-}
-.opz-calc-copy-type {
-    padding: 2px 5px 3px 5px;
-    border: 0;
-    border-radius: var(--opz-border-radius-2);
-    cursor: pointer;
-    background: var(--opz-petrovich-btn-bg);
-    font-family: inherit;
-    font-weight: 700;
-    font-size: 11px;
-    margin-left: auto;
-    flex-shrink: 0;
-    line-height: 1.2;
-    min-width: 10px;
-}
-.opz-calc-stage {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    padding: 2px;
-    border-top: dashed 1px var(--opz-border-color);
-}
-.opz-calc-stage-label {
-    flex: 1;
-    text-align: end;
-}
-.opz-calc-stage-days {
-    width: 27px !important;
-    margin-left: 3px !important;
-    padding: 0 !important;
-    border: 2px solid #479dff !important;
-    height: 21px;
-    border-radius: 5px !important;
-    font-size: 13px !important;
-    text-align: center;
-    flex-shrink: 0;
-}
-.opz-calc-stage-unit {
-    font-size: 10px;
-    color: #555;
-    min-width: 26px;
-    flex-shrink: 0;
-}
-.opz-calc-stage-arrow {
-    font-size: 16px;
-}
-.opz-calc-stage-date {
-    font-weight: 600;
-    min-width: 65px;
-    font-size: 13px;
-    color: #343846;
-    white-space: nowrap;
-}
-.opz-calc-group {
-    margin-bottom: 5px;
-    padding: 5px;
-    border: 1px solid #e1e3e8;
-    border-radius: var(--opz-border-radius-2);
-    border-left: 3px solid #479dff;
-}
-.opz-calc-group-date {
-    font-weight: 500;
-    background: var(--opz-bg-title);
-    border-radius: var(--opz-border-radius-2);
-    padding: 4px 8px;
-}
-.opz-calc-group-row {
-    padding: 4px;
-    margin-top: 3px;
-    word-break: break-word;
-    border-radius: var(--opz-border-radius-2);
-    border: var(--opz-border-base);
-    line-height: 1.3;
-}
-.opz-calc-empty {
-    text-align: center;
-    color: #888;
-    padding: 20px;
-    font-size: 12px;
-}
-
-/* === 12. Производственный календарь === */
-#opz-holidays-window {
-    width: 330px;
-    height: auto;
-    max-height: 460px;
-    min-height: 240px;
-}
-#opz-holidays-window .opz-window-content {
-    scrollbar-width: thin;
-    scrollbar-color: #686868 #e8e8e8;
-    border: var(--opz-border-base);
-    border-radius: var(--opz-border-radius-1);
-    margin: 0 7px 7px 7px;
-    padding-top: 5px;
-}
-#opz-holidays-window .opz-window-content::-webkit-scrollbar {
-    width: 10px;
-}
-#opz-holidays-window .opz-window-content::-webkit-scrollbar-track {
-    background: #e8e8e8;
-    border-radius: var(--opz-border-radius-2);
-}
-#opz-holidays-window .opz-window-content::-webkit-scrollbar-thumb {
-    background: #686868;
-    border-radius: var(--opz-border-radius-2);
-    border: 2px solid #e8e8e8;
-}
-#opz-holidays-window .opz-window-content::-webkit-scrollbar-thumb:hover {
-    background: var(--opz-accent);
-}
-.opz-hc {
-    padding: 5px;
-    border: var(--opz-border-base);
-    border-radius: var(--opz-border-radius-1);
-    background: var(--opz-color-bg);
-    word-break: normal;
-}
-.opz-hc-row {
-    position: relative;
-    display: flex;
-    align-items: flex-start;
-}
-.opz-hc-input {
-    flex: 1;
-    min-width: 0;
-    height: 31px;
-    max-height: 62px;
-    box-sizing: border-box;
-    resize: none;
-    overflow-y: auto;
-    padding: 6px;
-    border: 0;
-    border-radius: 5px 0 0 5px;
-    background: var(--opz-bg-title);
-    font-family: inherit;
-    font-size: 12px;
-    line-height: 1.4;
-}
-.opz-hc-input:focus {
-    box-shadow: 0 0 0 2px rgb(204 228 255);
-}
-.opz-hc-btn {
-    flex: 0 0 auto;
-    width: 30px;
-    height: 30px;
-    min-width: 10px;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 0;
-    border-radius: 0 5px 5px 0;
-    background: var(--opz-petrovich-btn-bg);
-    color: #000 !important;
-    font-size: 18px;
-    line-height: 1;
-    cursor: pointer;
-}
-.opz-hc-add {
-    border: 0;
-    border-radius: 0;
-    background: var(--opz-petrovich-btn-bg);
-}
-.opz-hc-native {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-    pointer-events: none;
-    border: 0;
-    padding: 0;
-}
-.opz-hc-status {
-    min-height: 0;
-    margin-top: 4px;
-    font-size: 11px;
-    line-height: 1.35;
-    color: #555;
-}
-.opz-hc-status.ok {
-    color: #0f7b4d;
-}
-.opz-hc-status.warn {
-    color: var(--opz-warning);
-}
-.opz-hc-status.err {
-    color: #e21e32;
-}
-.opz-hc-undo {
-    margin-left: 4px;
-    padding: 0 4px;
-    border: 1px solid #0aa5f4;
-    border-radius: var(--opz-border-radius-2);
-    background: #fff;
-    color: #0077b6 !important;
-    font-size: 10px;
-    cursor: pointer;
-}
-.opz-hc-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    border-radius: var(--opz-border-radius-2);
-    background: var(--opz-bg-title);
-    margin: 2px 0;
-    padding: 4px 6px;
-    font-weight: 700;
-}
-.opz-hc-clear {
-    padding: 2px 8px;
-    min-width: 10px;
-    border: none;
-    background: var(--opz-petrovich-btn-bg);
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-}
-.opz-hc-chips {
-    max-height: 132px;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: #686868 #ececec;
-}
-.opz-hc-chips::-webkit-scrollbar {
-    width: 8px;
-}
-.opz-hc-chips::-webkit-scrollbar-track {
-    background: #ececec;
-    border-radius: 4px;
-}
-.opz-hc-chips::-webkit-scrollbar-thumb {
-    background: #9a9a9a;
-    border-radius: 4px;
-    border: 2px solid #ececec;
-}
-.opz-hc-chips::-webkit-scrollbar-thumb:hover {
-    background: var(--opz-accent);
-}
-.opz-hc-year {
-    display: flex;
-    align-items: flex-start;
-    gap: 4px;
-    margin-bottom: 3px;
-}
-.opz-hc-year-label {
-    flex: 0 0 34px;
-    padding-top: 2px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #343846;
-}
-.opz-hc-year-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 3px;
-    flex: 1;
-    min-width: 0;
-}
-.opz-hc-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    padding: 1px 2px 1px 6px;
-    border: 1px solid #0aa5f4;
-    border-radius: var(--opz-border-radius-1);
-    background: #eaf7ff;
-    color: #0b3d5c;
-    font-size: 11px;
-    line-height: 1.4;
-}
-.opz-hc-chip--mute {
-    border-color: #cfcfcf;
-    background: #f0f0f0;
-    color: #8a8a8a;
-}
-.opz-hc-chip--official {
-    border-color: #f0a3ad;
-    background: #fdeef0;
-    color: #9c1122;
-}
-.opz-hc-chip-x {
-    min-width: 5px;
-    width: 13px;
-    height: 13px;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    border-radius: 50%;
-    background: transparent;
-    color: inherit !important;
-    font-size: 13px;
-    line-height: 1;
-    cursor: pointer;
-    opacity: 0.6;
-}
-.opz-hc-chip-x:hover {
-    opacity: 1;
-    background: #e21e32;
-    color: var(--opz-font-color-btn);
-}
-.opz-hc-empty {
-    padding: 4px;
-    color: #9aa0a6;
-}
-.opz-hc-note {
-    background: #ecf8ff;
-    border-radius: var(--opz-border-radius-2);
-    padding: 5px;
-    font-size: 11px;
-}
-.opz-holidays-official-title {
-    margin: 6px 0 4px;
-    font-weight: 700;
-}
-.opz-holidays-list {
-    border: var(--opz-border-base);
-    border-radius: var(--opz-border-radius-2);
-}
-.opz-holidays-year {
-    margin-bottom: 10px;
-}
-.opz-holidays-year h4 {
-    margin: 7px 7px 2px 7px;
-    font-size: 13px;
-    padding: 4px 8px;
-    background: var(--opz-bg-title);
-    border-radius: var(--opz-border-radius-2);
-}
-.opz-holidays-month {
-    padding: 0 10px;
-}
-
-/* === 13. Реестры === */
-#opz-registries-window {
-    width: auto;
-    min-width: 180px;
-    height: auto;
-    min-height: 90px;
-    resize: none;
-}
-.opz-registries {
-    border: var(--opz-border-base);
-    border-radius: var(--opz-border-radius-1);
-    padding: 5px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-}
-.opz-registry-btn {
-    display: block;
-    padding: 1px;
-    background: #ffffff;
-    color: #2b2c2e;
-    font-weight: 500;
-    text-decoration: none;
-    border-radius: var(--opz-border-radius-2);
-    text-align: center;
-    font-size: 14px;
-    border: 1px solid rgb(224 226 231);
-    transition:
-        transform 0.12s,
-        background 0.12s;
-}
-
-/* === 14. Активные кнопки панели === */
-
-.opz-menu-btn.opz-menu-btn--active {
-    background: var(--opz-petrovich-btn-bg);
-    color: #fff !important;
-    font-weight: 500;
-}
-
-/* === 15. Копирование значений === */
-
-.opz-copy-value-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    vertical-align: middle;
-    min-width: 0;
-    margin: 0 0 0 8px;
-    padding: 7px;
-    border: 0;
-    border-radius: var(--opz-border-radius-2);
-    background: #0077ff;
-    font-family: inherit;
-    cursor: pointer;
-}
-.opz-copy-value-btn:hover {
-    filter: brightness(0.9);
-}
-.opz-copy-value-btn:active {
-    box-shadow: inset 0 2px 3px 0 rgba(75, 75, 75, 0.67);
-}
-.opz-copy-value-btn:focus-visible {
-    outline: 2px solid var(--opz-accent);
-    outline-offset: 1px;
-}
-.opz-copy-value-btn.copied {
-    background: var(--opz-success);
-}
-.opz-copy-value-btn.copy-fail {
-    background: #e21e32;
-}
-.opz-copy-value-btn .opz-copy-ico {
-    font-size: 11px;
-    line-height: 1;
-}
-
-/* === 16. Кнопки протокола === */
-
-.opz-proto-btn-row {
-    display: inline-block;
-    margin-top: 4px;
-}
-.opz-proto-btn-inline {
-    display: block;
-}
-.opz-proto-btn {
-    display: inline-flex !important;
-    align-items: center;
-    gap: 4px;
-    min-width: auto;
-    box-sizing: border-box;
-    border-radius: 5px !important;
-    margin: 2px 0;
-    padding: 4px 6px !important;
-    border: 0 !important;
-    background: #0077ff !important;
-    color: #fff !important;
-    font-family: inherit;
-    font-size: 12px !important;
-    font-weight: 600 !important;
-    text-decoration: none !important;
-    cursor: pointer;
-}
-.opz-proto-btn:hover {
-    filter: brightness(0.9);
-    background: #0077ff !important;
-    color: #fff !important;
-    text-decoration: none !important;
-}
-.opz-proto-btn:active {
-    box-shadow: inset 0px 2px 3px 0px #4b4b4bab;
-    background: #0077ff !important;
-}
-.opz-proto-btn:focus-visible {
-    outline: 2px solid var(--opz-accent);
-    outline-offset: 1px;
-}
-.opz-proto-btn--reg.opz-proto-btn--active {
-    background: var(--opz-accent) !important;
-}
-.opz-proto-btn--reg.opz-proto-btn--active:hover {
-    background: #1eb2ff !important;
-}
-.opz-proto-btn-ico {
-    font-size: 11px;
-    line-height: 1;
-}
-.opz-proto-btn-ext {
-    font-size: 10px;
-    opacity: 0.85;
-}
-
-/* === 17. Жалобы и внепланы === */
-.opz-cn-manual-actions {
-    margin-top: 4px;
-}
-
-#opz-complaints-window {
-    width: 990px;
-    height: 700px;
-    min-width: 990px;
-    min-height: 700px;
-}
-#opz-complaints-window .opz-window-content {
-    display: flex;
-    gap: 6px;
-    padding: 0 5px 5px 5px;
-    overflow: hidden;
-}
-.opz-cn-left,
-.opz-cn-right {
-    padding: 0;
-    box-sizing: border-box;
-    min-height: 0;
-    border: var(--opz-border-base);
-    border-radius: var(--opz-border-radius-1);
-}
-.opz-cn-left {
-    flex: 0 0 380px;
-    max-width: 380px;
-    overflow-y: auto;
-    padding: 7px;
-}
-.opz-cn-right {
-    flex: 1 1 auto;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-}
-.opz-cn-left::-webkit-scrollbar,
-.opz-cn-list-scroll::-webkit-scrollbar,
-.opz-cn-presc-ta::-webkit-scrollbar,
-.opz-cn-ta::-webkit-scrollbar {
-    width: 9px;
-}
-.opz-cn-left::-webkit-scrollbar-track,
-.opz-cn-list-scroll::-webkit-scrollbar-track,
-.opz-cn-presc-ta::-webkit-scrollbar-track,
-.opz-cn-ta::-webkit-scrollbar-track {
-    background: #e2e6e9;
-    border-radius: var(--opz-border-radius-2);
-}
-.opz-cn-left::-webkit-scrollbar-thumb,
-.opz-cn-list-scroll::-webkit-scrollbar-thumb,
-.opz-cn-presc-ta::-webkit-scrollbar-thumb,
-.opz-cn-ta::-webkit-scrollbar-thumb {
-    background: #686868;
-    border-radius: var(--opz-border-radius-2);
-    border: 2px solid #e2e6e9;
-}
-.opz-cn-left::-webkit-scrollbar-thumb:hover,
-.opz-cn-list-scroll::-webkit-scrollbar-thumb:hover {
-    background: var(--opz-accent);
-}
-.opz-cn-left,
-.opz-cn-list-scroll {
-    scrollbar-width: thin;
-    scrollbar-color: #686868 #e2e6e9;
-}
-.opz-cn-title {
-    margin: 0 0 6px;
-    padding: 4px 8px;
-    border-radius: var(--opz-border-radius-2);
-    background: var(--opz-bg-title);
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-.opz-cn-title.opz-cn-head-fixed {
-    flex: 0 0 auto;
-    margin: 7px 7px 0 7px;
-    padding: 4px 8px;
-}
-.opz-cn-title-text {
-    flex: 0 0 auto;
-}
-.opz-cn-badge {
-    flex: 0 0 auto;
-    margin-left: auto;
-    padding: 0 6px;
-    border-radius: var(--opz-border-radius-2);
-    background: rgba(0, 161, 244, 0.28);
-}
-.opz-cn-list-status {
-    flex: 1 1 auto;
-    min-width: 0;
-    font-size: 11px;
-    line-height: 1.35;
-    color: #0f7b4d;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.opz-cn-list-status[hidden] {
-    display: none;
-}
-.opz-cn-list-scroll {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    padding: 7px;
-}
-.opz-cn-hint {
-    margin-bottom: 5px;
-    border-radius: var(--opz-border-radius-2);
-    padding: 2px 6px;
-    font-weight: 600;
-    font-size: 11px;
-    line-height: 1.2;
-}
-.opz-cn-row {
-    display: flex;
-    align-items: flex-start;
-}
-.opz-cn-ta,
-.opz-cn-presc-ta,
-.opz-cn-mdate {
-    flex: 1;
-    min-width: 0;
-    box-sizing: border-box;
-    padding: 6px;
-    border: 0;
-    border-radius: 5px 0 0 5px;
-    background: var(--opz-bg-title);
-    color: var(--opz-font-color-main);
-    font-family: inherit;
-    font-size: 12px;
-    line-height: 1.4;
-}
-.opz-cn-ta {
-    height: 30px;
-    max-height: 92px;
-    resize: none;
-    overflow-y: auto;
-}
-.opz-cn-ta:focus,
-.opz-cn-presc-ta:focus,
-.opz-cn-mdate:focus {
-    box-shadow: 0 0 0 2px rgb(204 228 255);
-}
-.opz-cn-plus {
-    flex: 0 0 auto;
-    width: 30px;
-    height: 30px;
-    min-width: 10px;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 0;
-    border-radius: 0 5px 5px 0;
-    background: var(--opz-petrovich-btn-bg);
-    color: #2c2d2e !important;
-    font-size: 18px;
-    line-height: 1;
-    cursor: pointer;
-    transition:
-        transform 0.12s,
-        filter 0.12s;
-}
-.opz-cn-plus:disabled {
-    opacity: 0.5;
-    cursor: wait;
-    transform: none;
-}
-.opz-cn-status {
-    margin-top: 4px;
-    font-size: 11px;
-    line-height: 1.35;
-    color: #5a6068;
-}
-.opz-cn-status[hidden] {
-    display: none;
-}
-.opz-cn-status.ok {
-    color: #0f7b4d;
-}
-.opz-cn-status.warn {
-    color: var(--opz-warning);
-}
-.opz-cn-status.err {
-    color: #e21e32;
-}
-.opz-cn-link {
-    padding: 3px;
-    border: 0;
-    width: stretch;
-    border-radius: var(--opz-border-radius-2);
-    font-family: inherit;
-    font-weight: 600;
-    background: var(--opz-petrovich-btn-bg);
-    color: #ffffff !important;
-    font-size: 12px;
-    cursor: pointer;
-}
-.opz-cn-manual {
-    margin-top: 6px;
-    padding: 6px;
-    border: 1px dashed #0aa5f4;
-    border-radius: var(--opz-border-radius-2);
-    background: var(--opz-color-bg);
-}
-.opz-cn-manual-title {
-    margin-bottom: 4px;
-    font-size: 10.5px;
-    font-weight: 700;
-    color: #343846;
-}
-.opz-cn-owners {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin: 5px 0;
-}
-.opz-cn-owner {
-    padding: 2px 7px;
-    border-radius: var(--opz-border-radius-1);
-    background: var(--opz-color-bg);
-    color: #343846 !important;
-    font-size: 11px;
-    cursor: pointer;
-    transition: all 0.12s;
-}
-.opz-cn-owner:hover {
-    border-color: var(--opz-accent);
-}
-.opz-cn-owner.on {
-    background: var(--opz-accent);
-    border-color: #0aa5f4;
-    color: #fff !important;
-    text-shadow: 0 0 3px rgba(0, 0, 0, 0.4);
-}
-.opz-cn-preview {
-    margin-top: 4px;
-    padding: 7px;
-    border-radius: var(--opz-border-radius-2);
-    background: #eaf6fd;
-    font-size: 12px;
-    line-height: 1.5;
-    word-break: break-word;
-    min-height: 24px;
-}
-.opz-cn-preview:empty::before {
-    content: "Здесь появится текст уведомления";
-    color: #9aa0a6 !important;
-    font-size: 11px;
-}
-.opz-cn-preview a {
-    color: #0077b6 !important;
-}
-.opz-cn-kind {
-    display: flex;
-    gap: 6px;
-    margin-top: 6px;
-}
-.opz-cn-kind button {
-    flex: 1;
-    padding: 7px;
-    border: 0;
-    border-radius: var(--opz-border-radius-2);
-    color: #010101 !important;
-    font-size: 13px;
-    font-family: "ProximaNovaBold";
-    font-weight: 500;
-    cursor: pointer;
-    transition:
-        transform 0.12s,
-        filter 0.12s;
-}
-.opz-cn-kind button:hover {
-    filter: brightness(0.9);
-}
-.opz-cn-kind .k-complaint {
-    background: #ff8c8c;
-}
-.opz-cn-kind .k-inspection {
-    background: var(--opz-petrovich-btn-bg);
-}
-.opz-cn-reset {
-    margin-top: 6px;
-}
-.opz-cn-undo {
-    margin-left: 5px;
-    padding: 2px 6px;
-    border: 0;
-    border-radius: var(--opz-border-radius-2);
-    min-width: 10px;
-    background: var(--opz-petrovich-btn-bg);
-    color: var(--opz-font-color-btn);
-    font-size: 11px;
-    cursor: pointer;
-}
-.opz-cn-undo:hover {
-    filter: brightness(0.9);
-}
-.opz-cn-empty {
-    padding: 24px 10px;
-    text-align: center;
-    color: #8a9099 !important;
-    font-size: 12px;
-}
-.opz-cn-card {
-    position: relative;
-    margin-bottom: 7px;
-    padding: 5px;
-    border: var(--opz-border-base);
-    border-radius: var(--opz-border-radius-2);
-}
-.opz-cn-card.k-complaint {
-    border-left: 3px solid #ff8888;
-}
-.opz-cn-card.k-inspection {
-    border-left: 3px solid #4bb9f3;
-}
-.opz-cn-card-top {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    margin-bottom: 4px;
-}
-.opz-cn-tag {
-    padding: 1px 6px;
-    border-radius: var(--opz-border-radius-2);
-    font-size: 10px;
-    font-weight: 500;
-}
-.opz-cn-tag.k-complaint {
-    background: rgba(226, 30, 50, 0.3);
-}
-.opz-cn-tag.k-inspection {
-    background: rgba(0, 161, 244, 0.3);
-}
-.opz-cn-age {
-    font-size: 10px;
-    color: #9aa0a6 !important;
-}
-.opz-cn-conf-hidden {
-    padding: 2px 5px;
-    border-radius: var(--opz-border-radius-2);
-    background: var(--opz-bg-title);
-    font-size: 10px;
-    cursor: default;
-}
-.opz-cn-card-actions {
-    margin-left: auto;
-    display: flex;
-    gap: 4px;
-}
-.opz-cn-mini {
-    min-width: 0;
-    padding: 2px 6px;
-    border: 0;
-    border-radius: var(--opz-border-radius-2);
-    background: var(--opz-petrovich-btn-bg);
-    font-family: inherit;
-    font-weight: 700;
-    font-size: 11px;
-    cursor: pointer;
-}
-.opz-cn-mini.danger {
-    background: #ff5d5d;
-}
-.opz-cn-text {
-    word-break: break-word;
-}
-.opz-cn-text a {
-    color: #0077b6 !important;
-}
-.opz-cn-controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-top: 6px;
-    padding-top: 5px;
-    border-top: 1px dashed #dcdcdc;
-    opacity: 0.38;
-    transition: opacity 0.15s;
-    justify-content: center;
-}
-.opz-cn-card:hover .opz-cn-controls,
-.opz-cn-card:focus-within .opz-cn-controls,
-.opz-cn-card.locked .opz-cn-controls {
-    opacity: 1;
-}
-@media (hover: none) {
-    .opz-cn-controls {
-        opacity: 1;
-    }
-}
-.opz-cn-seg {
-    display: flex;
-    gap: 8px;
-}
-.opz-cn-seg button {
-    padding: 1px 5px;
-    border: 1px solid #b9c3cc;
-    border-radius: var(--opz-border-radius-2);
-    background: #fff;
-    color: #343846 !important;
-    font-size: 12px;
-    cursor: pointer;
-    transition: all 0.12s;
-}
-.opz-cn-seg button:hover {
-    border-color: var(--opz-accent);
-}
-.opz-cn-seg button.on {
-    background: #343846;
-    border-color: #343846;
-    color: #fff !important;
-}
-.opz-cn-seg button.on.pos {
-    background: #c10a1a;
-    border-color: #c10a1a;
-}
-.opz-cn-seg button.on.neg {
-    background: var(--opz-success);
-    border-color: var(--opz-success);
-}
-.opz-cn-presc-btn {
-    padding: 1px 5px;
-    border: 1px solid var(--opz-warning);
-    border-radius: var(--opz-border-radius-2);
-    background: #fff5e6;
-    color: #8a5200 !important;
-    font-size: 11px;
-    cursor: pointer;
-    transition: all 0.12s;
-}
-.opz-cn-presc-btn:hover {
-    background: #ffe6bf;
-}
-.opz-cn-presc-btn.del {
-    border-color: #c10a1a;
-    background: #fdeef0;
-    color: #9c1122 !important;
-}
-.opz-cn-presc-edit {
-    display: flex;
-    gap: 4px;
-    flex: 1 1 240px;
-    min-width: 200px;
-}
-.opz-cn-presc-ta {
-    height: 30px;
-    max-height: 80px;
-    resize: none;
-    overflow-y: auto;
-}
-
-/* === 18. Редактирование уведомлений === */
-
-.opz-cn-card.editing {
-    border-color: var(--opz-accent);
-}
-.opz-cn-mini.edit {
-    background: var(--opz-bg-title);
-}
-.opz-cn-mini.edit.on {
-    background: var(--opz-success);
-}
-.opz-cn-mini:disabled {
-    opacity: 0.45;
-    cursor: default;
-    filter: none;
-}
-.opz-cn-seg button:disabled,
-.opz-cn-presc-btn:disabled {
-    opacity: 0.6;
-    cursor: default;
-}
-.opz-cn-controls.locked-out {
-    opacity: 0.3 !important;
-}
-.opz-cn-edit {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 5px;
-    border-radius: 7px;
-    border: var(--opz-border-base);
-}
-.opz-cn-edit-row {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
-}
-.opz-cn-edit-label {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.2px;
-}
-.opz-cn-edit-in,
-.opz-cn-edit-ta {
-    width: 100%;
-    box-sizing: border-box !important;
-    padding: 4px !important;
-    border: 0 !important;
-    border-radius: var(--opz-border-radius-2);
-    background: var(--opz-bg-title);
-    box-shadow: none;
-    font-family: inherit !important;
-    font-size: 12px !important;
-    line-height: 1.4 !important;
-}
-.opz-cn-edit-ta {
-    resize: none;
-    overflow-y: auto;
-    min-height: 34px;
-    max-height: 140px;
-}
-.opz-cn-edit-in:focus,
-.opz-cn-edit-ta:focus {
-    box-shadow: 0 0 0 2px rgb(204 228 255);
-}
-.opz-cn-edit-in.bad,
-.opz-cn-edit-ta.bad {
-    box-shadow: inset 0 0 0 2px #e21e32;
-}
-.opz-cn-edit-ta::-webkit-scrollbar {
-    width: 8px;
-}
-.opz-cn-edit-ta::-webkit-scrollbar-track {
-    background: #e2e6e9;
-    border-radius: 4px;
-}
-.opz-cn-edit-ta::-webkit-scrollbar-thumb {
-    background: #9aa5ae;
-    border-radius: 4px;
-    border: 2px solid #e2e6e9;
-}
-.opz-cn-edit-ta::-webkit-scrollbar-thumb:hover {
-    background: var(--opz-accent);
-}
-.opz-cn-edit-two {
-    display: flex;
-    gap: 6px;
-}
-.opz-cn-edit-two > .opz-cn-edit-row {
-    flex: 1 1 0;
-}
-.opz-cn-edit-owners {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 2px;
-}
-.opz-cn-edit-owner {
-    padding: 1px 7px;
-    border: 1px solid #b9c3cc;
-    border-radius: 10px;
-    background: #fff;
-    color: #343846 !important;
-    font-family: inherit;
-    font-size: 10.5px;
-    cursor: pointer;
-}
-.opz-cn-edit-owner:hover {
-    border-color: var(--opz-accent);
-}
-.opz-cn-edit-owner.on {
-    background: var(--opz-accent);
-    border-color: var(--opz-accent);
-    color: #fff !important;
-}
-.opz-cn-edit-note {
-    font-size: 10px;
-    color: #8c8e93;
-}
-.opz-cn-edit-err {
-    font-size: 11px;
-    font-weight: 600;
-    color: #e21e32;
-}
-.opz-cn-edit-err[hidden] {
-    display: none;
-}
-.opz-cn-edit-foot {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-.opz-cn-edit-save {
-    padding: 3px 12px;
-    border: 0;
-    border-radius: var(--opz-border-radius-2);
-    background: var(--opz-petrovich-btn-bg);
-    color: #fff !important;
-    font-family: inherit;
-    font-weight: 700;
-    font-size: 11.5px;
-    cursor: pointer;
-}
-.opz-cn-edit-save:hover {
-    filter: brightness(0.9);
-}
-.opz-cn-edit-cancel {
-    padding: 3px 12px;
-    border: 1px solid #b9c3cc;
-    border-radius: var(--opz-border-radius-2);
-    background: #fff;
-    color: #343846 !important;
-    font-family: inherit;
-    font-size: 11.5px;
-    cursor: pointer;
-}
-.opz-cn-edit-cancel:hover {
-    border-color: var(--opz-accent);
-}
-
-/* === 19. ГРБС === */
-
-#opz-grbs-window {
-    width: 605px;
-    height: auto;
-    min-width: 605px;
-    min-height: 530px;
-}
-#opz-grbs-window .opz-window-content {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    margin: 0 5px 5px 5px;
-    padding: 7px;
-    border: var(--opz-border-base);
-    border-radius: var(--opz-border-radius-1);
-}
-.opz-grbs-bar {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 6px 8px;
-    background: var(--opz-bg-title);
-    border-radius: var(--opz-border-radius-2);
-}
-.opz-grbs-chip {
-    padding: 1px 6px;
-    border-radius: var(--opz-border-radius-2);
-    font-size: 11px;
-    line-height: 1.6;
-    background: rgba(255, 255, 255, 0.12);
-    color: #000027;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    white-space: nowrap;
-}
-.opz-grbs-chip b {
-    font-weight: 700;
-}
-.opz-grbs-chip.k-today {
-    background: rgb(75 185 243);
-}
-.opz-grbs-chip.k-urgent {
-    background: rgb(255 136 136);
-}
-.opz-grbs-chip.k-warn {
-    background: rgb(239 220 175);
-}
-.opz-grbs-stale {
-    padding: 2px;
-    width: 340px;
-    position: absolute;
-    text-align: center;
-    border-radius: var(--opz-border-radius-2);
-    font-weight: 700;
-    background: rgb(246 187 193);
-    border: 1px solid rgb(255 60 60);
-}
-.opz-grbs-stale[hidden] {
-    display: none;
-}
-.opz-grbs-actions {
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-.opz-grbs-holidays {
-    padding: 2px 10px;
-    border: 0;
-    min-width: 10px;
-    border-radius: var(--opz-border-radius-2);
-    background: rgb(0 119 255);
-    font-size: 12px;
-    cursor: pointer;
-    transition:
-        transform 0.12s,
-        background 0.12s,
-        border-color 0.12s;
-    font-family: inherit;
-    font-weight: 600;
-}
-.opz-grbs-refresh {
-    padding: 2px 10px;
-    border-radius: var(--opz-border-radius-2);
-    border: 0;
-    min-width: 10px;
-    background: var(--opz-petrovich-btn-bg);
-    font-size: 12px;
-    font-family: inherit;
-    font-weight: 600;
-    cursor: pointer;
-    transition:
-        transform 0.12s,
-        background 0.12s,
-        box-shadow 0.12s,
-        border-color 0.12s;
-}
-.opz-grbs-refresh:disabled {
-    opacity: 0.55;
-    cursor: wait;
-    transform: none;
-}
-.opz-grbs-refresh.is-stale {
-    border-color: #ffd27a;
-}
-.opz-grbs-note-holidays {
-    flex: 0 0 auto;
-    margin-top: 5px;
-    padding: 4px 8px;
-    font-size: 11px;
-    line-height: 1.35;
-    background: #eaf6fd;
-    border-radius: var(--opz-border-radius-2);
-}
-.opz-grbs-scroll {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    padding: 5px 0 0 0;
-    scrollbar-width: thin;
-    scrollbar-color: #686868 #dfe4e8;
-}
-.opz-grbs-scroll::-webkit-scrollbar {
-    width: 11px;
-}
-.opz-grbs-scroll::-webkit-scrollbar-track {
-    background: #dfe4e8;
-    border-radius: 6px;
-}
-.opz-grbs-scroll::-webkit-scrollbar-thumb {
-    background: #686868;
-    border-radius: 6px;
-    border: 2px solid #dfe4e8;
-}
-.opz-grbs-scroll::-webkit-scrollbar-thumb:hover {
-    background: var(--opz-accent);
-}
-.opz-grbs-note {
-    margin-bottom: 8px;
-    padding: 5px 9px;
-    border-radius: var(--opz-border-radius-2);
-    font-size: 11px;
-    background: #fff5e6;
-    border: 1px solid #f0c274;
-    border-left: 3px solid #e09000;
-    color: #7a5200;
-}
-.opz-grbs-block {
-    position: relative;
-    margin-bottom: 5px;
-    border-radius: var(--opz-border-radius-2);
-    overflow: hidden;
-    background: #fff;
-    border: var(--opz-border-base);
-    border-left-width: 4px;
-}
-.opz-grbs-block.k-morning {
-    border-left-color: #4bb9f3;
-}
-.opz-grbs-block.k-warn {
-    border-left-color: #efdcaf;
-}
-.opz-grbs-block.k-urgent {
-    border-left-color: #ff8888;
-}
-.opz-grbs-head {
-    display: block;
-    padding: 4px;
-}
-.opz-grbs-badge {
-    padding: 1px 8px;
-    border-radius: var(--opz-border-radius-2);
-    font-size: 11px;
-    font-weight: 500;
-    white-space: nowrap;
-}
-.k-morning .opz-grbs-badge {
-    background: #a7d9f3;
-}
-.k-warn .opz-grbs-badge {
-    background: #efc357;
-}
-.k-urgent .opz-grbs-badge {
-    background: #ebb1b8;
-}
-.opz-grbs-cat {
-    font-size: 11.5px;
-    font-weight: 700;
-    color: #343846;
-}
-.opz-grbs-count {
-    font-size: 10.5px;
-    color: #8a9099;
-}
-.opz-grbs-copy {
-    padding: 3px;
-    width: stretch;
-    border: 0;
-    border-radius: var(--opz-border-radius-2);
-    background: var(--opz-petrovich-btn-bg);
-    font-family: inherit;
-    font-weight: 600;
-    font-size: 11px;
-    cursor: pointer;
-    transition:
-        transform 0.12s,
-        background 0.12s;
-}
-.opz-grbs-body {
-    padding: 7px;
-    line-height: 1.3;
-    border-radius: 5px !important;
-    outline: none;
-    word-break: break-word;
-    overflow-wrap: break-word;
-    white-space: normal;
-}
-.opz-grbs-body:focus {
-    box-shadow: inset 0 0 0px 2px rgb(204 228 255);
-}
-.opz-grbs-load {
-    padding: 40px 20px;
-    text-align: center;
-    color: #4c4c4e;
-}
-.opz-grbs-spin {
-    width: 34px;
-    height: 34px;
-    margin: 0 auto 12px;
-    border-radius: 50%;
-    border: 3px solid #cfd8de;
-    border-top-color: var(--opz-accent);
-    animation: opzGrbsSpin 0.8s linear infinite;
-}
-@keyframes opzGrbsSpin {
-    to {
-        transform: rotate(360deg);
-    }
-}
-.opz-grbs-step {
-    font-size: 12.5px;
-    font-weight: 600;
-}
-.opz-grbs-sub {
-    margin-top: 5px;
-    font-size: 11px;
-    color: #8a9099;
-}
-.opz-grbs-err {
-    margin: 16px;
-    padding: 10px 12px;
-    border-radius: var(--opz-border-radius-2);
-    background: #fdeef0;
-    border: 1px solid #f0a3ad;
-    border-left: 3px solid #c10a1a;
-    color: #9c1122;
-    font-size: 12px;
-}
-
-/* === 20. Чекко === */
-
-.opz-checko-wrap {
-    display: block;
-    margin-top: 6px;
-}
-.opz-checko-badge {
-    display: inline-block;
-    padding: 2px 9px;
-    border: 1px solid #7fb3e8;
-    border-radius: var(--opz-border-radius-2);
-    background: #eaf3ff;
-    color: #0b3d5c !important;
-    font-family: inherit;
-    font-weight: 600;
-    font-size: 12px;
-    line-height: 18px;
-    text-decoration: none !important;
-    cursor: pointer;
-}
-.opz-checko-badge:hover {
-    background: #d9eaff;
-    color: #0b3d5c !important;
-    text-decoration: none !important;
-}
-.opz-checko-badge:active {
-    box-shadow: inset 0 2px 3px 0 rgba(75, 75, 75, 0.4);
-}
-
-/* === 21. Недостоверные данные === */
-
-.opz-nd-wrap {
-    display: block;
-    margin-top: 6px;
-}
-.opz-nd-badge {
-    display: inline-block;
-    padding: 2px 9px;
-    font-size: 12px;
-    line-height: 18px;
-    border-radius: var(--opz-border-radius-2);
-    border: 1px solid;
-    cursor: pointer;
-    font-family: inherit;
-    font-weight: 600;
-}
-.opz-nd-badge--red {
-    background: #fdecea;
-    border-color: #e57373;
-    color: #b71c1c !important;
-}
-.opz-nd-badge--red:hover {
-    background: #fbd9d3;
-}
-.opz-nd-badge--yellow {
-    background: #fff8e1;
-    border-color: #ffd54f;
-    color: #8a6d1a !important;
-}
-.opz-nd-badge--yellow:hover {
-    background: #ffecb3;
-}
-#opz-nd-window {
-    width: 980px;
-    height: 640px;
-    min-width: 820px;
-    min-height: 500px;
-}
-#opz-nd-window .opz-window-content {
-    display: flex;
-    flex-direction: column;
-    padding: 5px;
-    overflow: hidden;
-    margin: 0 5px 5px 5px;
-    border: var(--opz-border-base);
-    border-radius: var(--opz-border-radius-1);
-}
-.opz-nd-body {
-    flex: 1 1 auto;
-    display: flex;
-    min-height: 0;
-    gap: 6px;
-}
-.opz-nd-left {
-    flex: 0 0 340px;
-    min-width: 280px;
-    border: var(--opz-border-base);
-    border-radius: var(--opz-border-radius-1);
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    background: var(--opz-color-bg);
-}
-.opz-nd-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 6px 8px;
-    margin: 5px 5px 0 5px;
-    border-bottom: 1px solid #e5e5e5;
-    flex-wrap: wrap;
-    background: var(--opz-bg-title);
-    border-radius: var(--opz-border-radius-2);
-}
-.opz-nd-refresh {
-    min-width: 10px;
-    padding: 3px 8px;
-    border: 0;
-    border-radius: var(--opz-border-radius-2);
-    background: var(--opz-petrovich-btn-bg);
-    cursor: pointer;
-    font-family: inherit;
-    font-weight: 600;
-}
-.opz-nd-refresh:hover {
-    filter: brightness(0.9);
-}
-.opz-nd-refresh:disabled {
-    opacity: 0.55;
-    cursor: wait;
-}
-.opz-nd-fresh {
-    font-size: 11px;
-    color: #555;
-    flex: 1 1 auto;
-}
-.opz-nd-cards {
-    flex: 1 1 auto;
-    overflow: auto;
-    padding: 4px;
-}
-.opz-nd-cards::-webkit-scrollbar {
-    width: 9px;
-}
-.opz-nd-cards::-webkit-scrollbar-track {
-    background: #e8e8e8;
-    border-radius: var(--opz-border-radius-2);
-}
-.opz-nd-cards::-webkit-scrollbar-thumb {
-    background: #686868;
-    border-radius: var(--opz-border-radius-2);
-    border: 2px solid #e8e8e8;
-}
-.opz-nd-cards::-webkit-scrollbar-thumb:hover {
-    background: var(--opz-accent);
-}
-.opz-nd-card {
-    padding: 7px 8px 7px 11px;
-    border: var(--opz-border-base);
-    border-left: 4px solid transparent;
-    border-radius: var(--opz-border-radius-2);
-    margin-bottom: 4px;
-    cursor: pointer;
-    background: var(--opz-color-bg);
-}
-.opz-nd-card:hover {
-    background: #f7f7f7;
-}
-.opz-nd-card.sel {
-    background: #eaf6fd;
-}
-.opz-nd-card--red {
-    border-left-color: #d64541;
-}
-.opz-nd-card--yellow {
-    border-left-color: #f0b429;
-}
-.opz-nd-card-name {
-    font-weight: 600;
-    font-size: 12px;
-    word-break: break-word;
-    line-height: 1.3;
-}
-.opz-nd-card-meta {
-    font-size: 11px;
-    color: #666;
-    margin-top: 2px;
-}
-.opz-nd-card-type {
-    font-size: 10.5px;
-    margin-top: 2px;
-    color: #888;
-}
-.opz-nd-right {
-    flex: 1 1 auto;
-    overflow: auto;
-    padding: 5px;
-    border: var(--opz-border-base);
-    border-radius: var(--opz-border-radius-1);
-    min-width: 0;
-}
-.opz-nd-field {
-    display: flex;
-    flex-direction: column;
-}
-.opz-nd-label {
-    font-size: 11px;
-    font-weight: 700;
-    padding: 2px 6px;
-    background: var(--opz-bg-title);
-    border: solid var(--opz-border-color);
-    border-top-width: 1px;
-    border-bottom-width: 0;
-    border-right-width: 1px;
-    border-left-width: 1px;
-    border-radius: 5px 5px 0 0;
-    letter-spacing: 0.3px;
-}
-.opz-nd-value {
-    font-size: 12px;
-    border: var(--opz-border-base);
-    border-radius: 0 0 5px 5px;
-    margin: 0 0 5px 0;
-    padding: 2px 5px;
-    word-break: break-word;
-    line-height: 1.4;
-}
-.opz-nd-num {
-    display: inline-block;
-    margin: 0 6px 4px 0;
-}
-a.opz-nd-num {
-    color: #0077b6 !important;
-}
-.opz-nd-empty {
-    color: #999;
-    padding: 20px;
-    text-align: center;
-    font-size: 12px;
-}
-.opz-nd-checko {
-    display: inline-block;
-    margin-left: 6px;
-    padding: 0 7px;
-    border: 1px solid #7fb3e8;
-    border-radius: var(--opz-border-radius-2);
-    background: #eaf3ff;
-    color: #0b3d5c !important;
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 17px;
-    text-decoration: none !important;
-    white-space: nowrap;
-}
-.opz-nd-checko:hover {
-    background: #d9eaff;
-    text-decoration: none !important;
-}
-.opz-nd-sources {
-    flex: 0 0 auto;
-    margin: 5px 5px 0 5px;
-    padding: 5px 7px;
-    font-size: 11px;
-    line-height: 1.35;
-    background: #eaf6fd;
-    border-radius: var(--opz-border-radius-2);
-    color: #343846;
-}
-.opz-nd-sources a {
-    color: #0077b6 !important;
-    text-decoration: underline;
-}
-.opz-nd-sources a:hover {
-    text-decoration: none;
-}
-
-/* === 22. Основания отклонений === */
-#opz-rj-window {
-    width: min(990px, 96vw);
-    height: min(700px, 92vh);
-    min-width: min(560px, 96vw);
-    min-height: min(320px, 92vh);
-}
-#opz-rj-window .opz-window-content {
-    display: grid;
-    grid-template-columns: clamp(150px, 23%, 225px) minmax(0, 1fr);
-    gap: 6px;
-    overflow: hidden;
-    min-height: 0;
-    grid-template-rows: minmax(0, 1fr);
-}
-.opz-rj-filters,
-.opz-rj-main {
-    border: var(--opz-border-base);
-    border-radius: var(--opz-border-radius-1);
-    padding: 6px;
-    min-width: 0;
-}
-.opz-rj-filters {
-    overflow: auto;
-}
-.opz-rj-main {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-.opz-rj-list {
-border-radius: var(--opz-border-radius-2);
-    border: var(--opz-border-base);
-    overflow: auto;
-    min-height: 0;
-    scrollbar-gutter: stable;
-    scrollbar-width: thin;
-    flex: 1;
-    padding: 5px 0 5px 5px;
-}
-.opz-rj-options label {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    cursor: pointer;
-    padding: 4px;
-    margin: 0 0 3px 0;
-}
-.opz-rj-options label:hover {
-    background: var(--opz-bg-title);
-    border-radius: 5px;
-}
-.opz-rj-options input {
-    margin: 0;
-    accent-color: var(--opz-petrovich-btn-bg);
-}
-.opz-rj-head input {
-    flex: 1;
-    min-width: 0;
-    box-sizing: border-box;
-    padding: 7px;
-    border: 0;
-    border-radius: 5px 0 0 5px;
-    background: var(--opz-bg-title);
-    color: var(--opz-font-color-main);
-    font-family: inherit;
-    font-size: 12px;
-    line-height: 1.4;
-}
-.opz-rj-mode {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin: 7px 0 4px;
-    background: var(--opz-bg-title);
-    padding: 2px;
-    border-radius: 7px;
-}
-.opz-rj-mode button {
-    border: 0;
-    min-width: 10px;
-    background: transparent;
-    color: #394859 !important;
-    font: 600 11px/1.2 system-ui;
-    padding: 5px 1px;
-    border-radius: var(--opz-border-radius-2);
-    cursor: pointer;
-    text-wrap: balance;
-}
-.opz-rj-mode button[aria-pressed="true"] {
-    background: var(--opz-petrovich-btn-bg);
-    color: white !important;
-}
-.opz-rj-hint {
-    margin: 0 0 5px;
-    padding: 5px;
-    color: #556578;
-    background: #eaf6fd;
-    border-radius: var(--opz-border-radius-2);
-    font-size: 11px;
-    text-align: center;
-    line-height: 1;
-}
-.opz-rj-card mark {
-    background: #ffeb94;
-    color: inherit;
-    padding: 0;
-    border-radius: 2px;
-}
-.opz-rj-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-.opz-rj-card .opz-rj-head {
-    background: var(--opz-bg-title);
-    border-radius: var(--opz-border-radius-2);
-    padding: 4px 8px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-.opz-rj-expand {
-    border: none;
-    border-radius: var(--opz-border-radius-2);
-    background: var(--opz-petrovich-btn-bg);
-    cursor: pointer;
-    padding: 1px 8px 2px 8px;
-    width: stretch;
-    margin-bottom: 5px;
-    font-family: inherit;
-    font-weight: 600;
-}
-.opz-rj-reset {
-    height: 30px;
-    min-width: 10px;
-    padding: 0 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--opz-petrovich-btn-bg);
-    border: 0;
-    border-radius: 0 5px 5px 0;
-    font-size: 13px;
-    cursor: pointer;
-}
-.opz-rj-main .opz-rj-more {
-    background: var(--opz-petrovich-btn-bg);
-    border-radius: var(--opz-border-radius-2);
-    padding: 4px 5px;
-    margin: 0 3px 0 0;
-    width: stretch;
-}
-.opz-rj-status:empty {
-    display: none;
-}
-.opz-rj-status,
-.opz-rj-count,
-.opz-rj-meta {
-    color: #526277;
-}
-.opz-rj-card {
-    border: var(--opz-border-base);
-    border-radius: var(--opz-border-radius-2);
-    padding: 5px 5px 0 5px;
-    margin: 0 3px 5px 0;
-}
-.opz-rj-head a {
-    font-weight: 650;
-    color: #0069b8;
-    text-decoration: none;
-    font-variant-numeric: tabular-nums;
-}
-.opz-rj-tags {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 3px;
-}
-.opz-rj-tags-left {
-    display: flex;
-    padding: 3px 8px;
-    background: var(--opz-bg-title);
-    border-radius: var(--opz-border-radius-2);
-    }
-.opz-rj-tag {
-padding: 1px 5px;
-    font-size: 11px;
-    background: #e8f5ff;
-    border: 1px solid #b5ddfa;
-    color: #135a8b;
-    border-radius: var(--opz-border-radius-2);
-}
-.opz-rj-danger {
-    background: #ffedef;
-    border-color: #f6bac0;
-    color: #a52839;
-}
-.opz-rj-reason,
-.opz-rj-meta {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    margin: 4px 0 4px 0;
-    line-height: 1.3;
-}
-.opz-rj-reason:not(.opz-rj-full) {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 6;
-    overflow: hidden;
-}
-.opz-rj-meta b {
-    margin-right: 4px;
-}
-`;
-
-    // ============ ОФОРМЛЕНИЕ РТС ПО НАСТРОЙКЕ ============
-    const UPGRADE_CSS = `
-.header {
-    margin: 0;
-    padding-top: 12px;
-    min-height: 60px;
-    height: auto !important;
-    height: 104px;
-    position: relative;
-    font: 14px / 21px ProximaNova, Arial;
-}
-.header__user { left: 0; top: 5px; width: 30%; }
-.header__authorization { position: absolute; right: 0; top: 20px; }
-.header__table { display: none; }
-.header__date { position: absolute; right: 0; font-size: 14px; line-height: 5px; }
-.header__logo { display: none; }
-.menu_main { padding: 10px 5px; background: #4c4c4e; font: 14px / 14px ProximaNova, Arial; margin-bottom: 0; }
-.breadcrumbs { font: 13px / 16px ProximaNova, Arial; margin-bottom: 0; }
-.section-links { height: auto; }
-.section-links a, .section-links span { font: 16px / 27px ProximaNovaBold, Arial; }
-.k-grid-header th.k-header>.k-link { line-height: 12px; }
-.helpers_row { padding: 3px 5px 0 5px; }
-.box6 { padding: 0 10px 0 5px; margin-bottom: 3px; }
-.fs-m { font-size: 12px; line-height: 20px; }
-`;
-
-    // Запускаем после инициализации всех констант, включая встроенные ресурсы.
     init();
 })();
