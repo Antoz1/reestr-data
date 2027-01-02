@@ -1,0 +1,226 @@
+/* === 12. Производственный календарь === */
+#opz-holidays-window {
+    width: 330px;
+    height: auto;
+    max-height: 460px;
+    min-height: 240px;
+}
+#opz-holidays-window .opz-window-content {
+    scrollbar-width: thin;
+    scrollbar-color: var(--opz-scroll-thumb) var(--opz-scroll-track);
+    border: var(--opz-border-base);
+    border-radius: var(--opz-border-radius-1);
+    margin: 0 7px 7px 7px;
+    padding-top: 5px;
+}
+#opz-holidays-window .opz-window-content::-webkit-scrollbar {
+    width: 10px;
+}
+#opz-holidays-window .opz-window-content::-webkit-scrollbar-track,
+.opz-nd-cards::-webkit-scrollbar-track {
+    background: var(--opz-scroll-track);
+    border-radius: var(--opz-border-radius-2);
+}
+#opz-holidays-window .opz-window-content::-webkit-scrollbar-thumb,
+.opz-nd-cards::-webkit-scrollbar-thumb {
+    background: var(--opz-scroll-thumb);
+    border-radius: var(--opz-border-radius-2);
+    border: 2px solid var(--opz-scroll-track);
+}
+#opz-holidays-window .opz-window-content::-webkit-scrollbar-thumb:hover,
+.opz-hc-chips::-webkit-scrollbar-thumb:hover,
+.opz-cn-left::-webkit-scrollbar-thumb:hover,
+.opz-cn-list-scroll::-webkit-scrollbar-thumb:hover,
+.opz-cn-edit-ta::-webkit-scrollbar-thumb:hover,
+.opz-grbs-scroll::-webkit-scrollbar-thumb:hover,
+.opz-nd-cards::-webkit-scrollbar-thumb:hover {
+    background: var(--opz-accent);
+}
+.opz-hc {
+    padding: 5px;
+    border: var(--opz-border-base);
+    border-radius: var(--opz-border-radius-1);
+    background: var(--opz-color-bg);
+    word-break: normal;
+}
+.opz-hc-row {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+}
+.opz-hc-input {
+    max-height: 62px;
+    resize: none;
+}
+.opz-field-input:focus,
+.opz-cn-edit-in:focus,
+.opz-cn-edit-ta:focus {
+    box-shadow: inset var(--opz-focus-shadow);
+}
+.opz-hc-add {
+    border-radius: 0;
+}
+.opz-hc-native {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+    border: 0;
+    padding: 0;
+}
+.opz-hc-status {
+    min-height: 0;
+    margin-top: 4px;
+    font-size: var(--opz-font-size-sm);
+    line-height: 1.35;
+    color: #555;
+}
+.opz-hc-status.ok {
+    color: var(--opz-font-color-success);
+}
+.opz-hc-status.err {
+    color: var(--opz-danger);
+}
+.opz-hc-undo {
+    margin-left: 4px;
+    padding: 0 4px;
+    border: 1px solid var(--opz-control-border);
+    border-radius: var(--opz-border-radius-2);
+    background: var(--opz-color-bg);
+    color: var(--opz-font-color-link) !important;
+    font-size: var(--opz-font-size-xs);
+    cursor: pointer;
+}
+.opz-hc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    border-radius: var(--opz-border-radius-2);
+    background: var(--opz-bg-title);
+    margin: 2px 0;
+    padding: 4px 6px;
+    font-weight: 700;
+}
+.opz-hc-clear {
+    padding: 2px 8px;
+    min-width: var(--opz-btn-min-width);
+    font-size: var(--opz-font-size-sm);
+    cursor: pointer;
+}
+.opz-hc-chips {
+    max-height: 132px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--opz-scroll-thumb) var(--opz-hc-chips-track);
+}
+.opz-hc-chips::-webkit-scrollbar {
+    width: 8px;
+}
+.opz-hc-chips::-webkit-scrollbar-track {
+    background: var(--opz-hc-chips-track);
+    border-radius: 4px;
+}
+.opz-hc-chips::-webkit-scrollbar-thumb {
+    background: #9a9a9a;
+    border-radius: 4px;
+    border: 2px solid var(--opz-hc-chips-track);
+}
+.opz-hc-year {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    margin-bottom: 3px;
+}
+.opz-hc-year-label {
+    flex: 0 0 34px;
+    padding-top: 2px;
+    font-size: var(--opz-font-size-sm);
+    font-weight: 700;
+    color: var(--opz-font-color-secondary);
+}
+.opz-hc-year-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    flex: 1;
+    min-width: 0;
+}
+.opz-hc-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px 2px 1px 6px;
+    border: 1px solid var(--opz-control-border);
+    border-radius: var(--opz-border-radius-1);
+    background: #eaf7ff;
+    color: #0b3d5c;
+    font-size: var(--opz-font-size-sm);
+    line-height: 1.4;
+}
+.opz-hc-chip--mute {
+    border-color: #cfcfcf;
+    background: #f0f0f0;
+    color: #8a8a8a;
+}
+.opz-hc-chip--official {
+    border-color: #f0a3ad;
+    background: #fdeef0;
+    color: #9c1122;
+}
+.opz-hc-chip-x {
+    min-width: 5px;
+    width: 13px;
+    height: 13px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit !important;
+    font-size: var(--opz-font-size-lg);
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.6;
+}
+.opz-hc-chip-x:hover {
+    opacity: 1;
+    background: var(--opz-danger);
+    color: var(--opz-font-color-btn);
+}
+.opz-hc-empty {
+    padding: 4px;
+    color: var(--opz-font-color-hint);
+}
+.opz-hc-note {
+    background: #ecf8ff;
+    border-radius: var(--opz-border-radius-2);
+    padding: 5px;
+    font-size: var(--opz-font-size-sm);
+}
+.opz-holidays-official-title {
+    margin: 6px 0 4px;
+    font-weight: 700;
+}
+.opz-holidays-list {
+    border: var(--opz-border-base);
+    border-radius: var(--opz-border-radius-2);
+}
+.opz-holidays-year {
+    margin-bottom: 10px;
+}
+.opz-holidays-year h4 {
+    margin: 7px 7px 2px 7px;
+    font-size: var(--opz-font-size-lg);
+    padding: var(--opz-padding-compact);
+    background: var(--opz-bg-title);
+    border-radius: var(--opz-border-radius-2);
+}
+.opz-holidays-month {
+    padding: 0 10px;
+}
